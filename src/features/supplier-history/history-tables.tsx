@@ -8,7 +8,7 @@ import { StatusPill } from "@/components/shared/status-pill";
 import { PagedTable, type List } from "@/features/reports/supplier-detail-tables";
 import { supplierOrderColumns } from "@/features/reports/supplier-orders/supplier-orders-table";
 import { CONTAINER_STATUS } from "@/features/containers/containers-logic";
-import { archiveColumns } from "@/features/supplier-ledger/supplier-ledger-screen";
+import { archiveColumns } from "@/features/supplier-ledger/ledger-tables";
 import type { AdvanceArchiveEntry } from "@/lib/api/deposits-types";
 import type { SupplierOrderRow } from "@/lib/api/reports-types";
 import type { HistoryEvent, HistoryLandedCostOrder, HistoryPayment, HistoryReceipt } from "@/lib/api/supplier-history-types";

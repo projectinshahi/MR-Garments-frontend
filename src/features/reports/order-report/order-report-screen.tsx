@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { CONTAINER_STATUS } from "@/features/containers/containers-logic";
 import { HELD_BALANCE, HELD_MESSAGE, MilestonePill, moneyOrDash, PaymentStatus, paymentType, round2 } from "@/features/payments/money";
 import { ReportDownload } from "@/features/reports/report-actions";
-import { LedgerStatementTable } from "@/features/supplier-ledger/supplier-ledger-screen";
+import { LedgerStatementTable } from "@/features/supplier-ledger/ledger-tables";
 import type { OrderReport, OrderReportContainer, OrderReportDeposit } from "@/lib/api/reports-types";
 import { currencyTitle, formatDate, formatDateTime, formatINR, formatMoney, formatMoneyList, formatNumber, formatQty, rateText, formatRate } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
@@ -501,7 +501,7 @@ export function OrderReportScreen({ report, today, frame = "order" }: { report: 
             {payments && supplierAccount ? (
               <div className="mt-4">
                 <h3 className="mb-2 text-[12.5px] font-bold tracking-[0.04em] text-muted-foreground uppercase">Supplier statement</h3>
-                <LedgerStatementTable entries={supplierAccount.entries} supplier={supplier.name} linkPo={false} pageSize={10} />
+                <LedgerStatementTable entries={supplierAccount.entries} linkPo={false} pageSize={10} />
               </div>
             ) : null}
             <Note>

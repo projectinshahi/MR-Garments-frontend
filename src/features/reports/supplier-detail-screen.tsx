@@ -2,7 +2,7 @@ import { PageContainer, PageHeader } from "@/components/layout/page-header";
 import { KpiCard, KpiRow, SectionCard } from "@/components/shared/cards";
 import { KeyValueList } from "@/components/shared/key-value-list";
 import { StatusPill } from "@/components/shared/status-pill";
-import { AccountCard, LedgerStatementTable } from "@/features/supplier-ledger/supplier-ledger-screen";
+import { AccountCard, LedgerStatementTable } from "@/features/supplier-ledger/ledger-tables";
 import { currencyTitle, formatDate, formatDateTime, formatINR, formatMoneyList, formatNumber, rateText } from "@/lib/formatters";
 
 import { filterLabel } from "./data/filters";
@@ -177,7 +177,7 @@ export function SupplierDetailScreen({
         <SectionCard title="Supplier ledger" titleGap="none" className="min-w-0">
           <CardSubtitle>The whole statement, not limited to the period: payments, order debits and corrections, newest first, with the balance after each</CardSubtitle>
           <div className="mt-3">
-            <LedgerStatementTable entries={data.ledger.entries} supplier={supplier.name} linkPo={linkPos} />
+            <LedgerStatementTable entries={data.ledger.entries} linkPo={linkPos} />
           </div>
         </SectionCard>
 
