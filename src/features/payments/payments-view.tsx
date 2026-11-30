@@ -1,7 +1,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
 import { CardNote, SectionCard } from "@/components/shared/cards";
@@ -162,12 +162,19 @@ export function PaymentsView({ orders, payments, defaultPo, kpis, suppliers, age
   // The Payments table's page is kept here: the refresh after an Edit or Void sends new rows, and a table that owns its
   // page goes back to page 1 then, so the row just saved left the screen (a phone has no search box).
   const [page, setPage] = useState(0);
-  const visible = filterOrders(orders, query);
-  const shownPayments = filterPayments(payments, query);
+  // Kept between renders (a row click, a page change, a keystroke), so the tables reuse their rows and cells instead of
+  // rebuilding every one: "Payments by order" lists every order.
+  const visible = useMemo(() => filterOrders(orders, query), [orders, query]);
+  const shownPayments = useMemo(() => filterPayments(payments, query), [payments, query]);
   const paymentsPage = Math.min(page, Math.max(0, Math.ceil(shownPayments.length / PAYMENTS_PAGE_SIZE) - 1));
   const selected = visible.find((order) => order.po === selectedPo);
-  const currencies = new Set(orders.map((order) => order.currency));
-  const single = currencies.size > 1 ? null : ([...currencies][0] ?? "CNY");
+  const single = useMemo(() => {
+    const currencies = new Set(orders.map((order) => order.currency));
+    return currencies.size > 1 ? null : ([...currencies][0] ?? "CNY");
+  }, [orders]);
+  const paymentCols = useMemo(() => paymentColumns(linkPo, canVoid), [linkPo, canVoid]);
+  const orderCols = useMemo(() => orderColumns(single), [single]);
+  const selectRow = useCallback((row: OrderPaymentRow) => setSelectedPo(row.po), []);
 
   return (
     <>
@@ -203,7 +210,7 @@ export function PaymentsView({ orders, payments, defaultPo, kpis, suppliers, age
         {kpis}
         <SectionCard title="Payments" aside={<CardNote size="sm">Latest first · voided payments are listed but count in no total</CardNote>} titleGap="none" className="min-w-0">
           <DataTable
-            columns={paymentColumns(linkPo, canVoid)}
+            columns={paymentCols}
             data={shownPayments}
             getRowId={(payment) => payment.id}
             size="sm"
@@ -221,13 +228,13 @@ export function PaymentsView({ orders, payments, defaultPo, kpis, suppliers, age
             className="min-w-0 pt-3.5 pb-[18px]"
           >
             <DataTable
-              columns={orderColumns(single)}
+              columns={orderCols}
               data={visible}
               getRowId={(row) => row.po}
               density="tall"
               variant="plain"
               selectedRowId={selectedPo ?? undefined}
-              onRowClick={(row) => setSelectedPo(row.po)}
+              onRowClick={selectRow}
               emptyState={orders.length ? "No orders match your search." : "No orders yet."}
               className="mt-2.5"
             />
