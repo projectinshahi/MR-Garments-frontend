@@ -134,7 +134,7 @@ test("a session that ended while a page was open sends the next client navigatio
   const session = (await page.context().cookies()).find((cookie) => cookie.name === "mrg.sid");
   expect(session).toBeTruthy();
   const other = await playwright.request.newContext({ baseURL, extraHTTPHeaders: { cookie: `${session!.name}=${session!.value}`, origin: baseURL ?? "" } });
-  expect((await other.post("/api/v1/auth/logout")).status()).toBe(204);
+  expect((await other.post("/api/v1/auth/logout", { data: {} })).status()).toBe(204);
   await other.dispose();
 
   const navigation = page.waitForRequest((request) => request.url().includes("/orders") && !!request.headers().rsc && !request.headers()["next-router-prefetch"]);
