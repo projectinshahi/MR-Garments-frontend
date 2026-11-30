@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { getDeliveriesPerDayReport } from "@/features/reports/data/queries";
-import { DeliveriesPerDayScreen } from "@/features/reports/report-screens";
+import { DeliveriesPerDayScreen } from "@/features/reports/report-chart-screens";
 
 export const metadata: Metadata = { title: "Deliveries per day" };
 

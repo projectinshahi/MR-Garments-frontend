@@ -4,7 +4,6 @@ import type { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
 
 import { LinkPending, useNavigate } from "@/components/layout/navigation-progress";
-import { BarChart } from "@/components/shared/bar-chart";
 import { DataTable } from "@/components/shared/data-table";
 import { StatusPill } from "@/components/shared/status-pill";
 import { BalanceFigure, moneyOrDash } from "@/features/payments/money";
@@ -13,7 +12,7 @@ import { formatINR, formatMoney, formatMoneyList, formatNumber, formatQty, forma
 import type { LandedCostByMonthReport, OrderedVsReceivedReport, OrderStatusReport, PaymentsPerSupplierReport } from "./data/queries";
 import { monthLabel } from "./report-logic";
 
-// Tables and the INR chart of the reports. Client-side because column definitions and value formatters are
+// Tables of the reports (the INR chart is in report-charts.tsx, off the pages without a chart). Client-side because column definitions and value formatters are
 // functions. Column widths place each column where its reference has it; one column per table takes the rest.
 
 const DASH = "–";
@@ -159,7 +158,7 @@ export function SupplierPaymentsTable({ rows, totals, query }: { rows: SupplierR
   );
 }
 
-type MonthCost = LandedCostByMonthReport["months"][number];
+export type MonthCost = LandedCostByMonthReport["months"][number];
 const perPieceLabel = (value: number | null) => (value === null ? DASH : formatINR(value, 2));
 
 /** "By month" (38), with the totals row. */
@@ -194,16 +193,4 @@ export function MonthTable({ months, totals }: Pick<LandedCostByMonthReport, "mo
     },
   ];
   return <DataTable columns={columns} data={months} getRowId={(row) => row.month} density="snug" size="sm" header="tall" />;
-}
-
-/** "Landed cost by month" bars (38), with ₹ value labels. */
-export function LandedCostChart({ months, className }: { months: MonthCost[]; className?: string }) {
-  return (
-    <BarChart
-      label="Landed cost by month"
-      data={months.map((m) => ({ label: monthLabel(m.month), value: m.landedCostInr }))}
-      formatValue={(value) => formatINR(value)}
-      className={className}
-    />
-  );
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { getLandedCostByMonthReport } from "@/features/reports/data/queries";
-import { LandedCostByMonthScreen } from "@/features/reports/report-screens";
+import { LandedCostByMonthScreen } from "@/features/reports/report-chart-screens";
 
 export const metadata: Metadata = { title: "Landed cost by month" };
 
