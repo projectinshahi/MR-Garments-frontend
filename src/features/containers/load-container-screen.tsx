@@ -22,17 +22,8 @@ import { handleApiError, notifySuccess } from "@/lib/feedback";
 import { formatNumber, formatQty, formatShortDate } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 
-import {
-  contents,
-  LOAD_FIELDS,
-  lineLoads,
-  loadContainerSchema,
-  loadTerms,
-  parseCount,
-  toContainerBody,
-  toLoadValues,
-  type LoadContainerValues,
-} from "./containers-logic";
+import { loadContainerSchema, type LoadContainerValues } from "./container-forms";
+import { contents, LOAD_FIELDS, lineLoads, loadTerms, parseCount, toContainerBody, toLoadValues } from "./containers-logic";
 import type { LoadContainerData } from "./data/queries";
 
 // Proposed wording: SUCCESS has no container message yet.

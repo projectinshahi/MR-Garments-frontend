@@ -22,16 +22,8 @@ import type { ContainerDetail, UpdateContainerResponse } from "@/lib/api/types";
 import { handleApiError, notifyError, notifySuccess } from "@/lib/feedback";
 import { formatDate, formatNumber, formatQty } from "@/lib/formatters";
 
-import {
-  ACTION_LABEL,
-  actionFields,
-  CONTAINER_STATUS,
-  containerActions,
-  containerDatesSchema,
-  toUpdateBody,
-  type ContainerAction,
-  type ContainerDatesValues,
-} from "./containers-logic";
+import { containerDatesSchema } from "./container-forms";
+import { ACTION_LABEL, actionFields, CONTAINER_STATUS, containerActions, toUpdateBody, type ContainerAction, type ContainerDatesValues } from "./containers-logic";
 import type { ContainerDetailData } from "./data/queries";
 
 // No reference design: built from the shell, cards, key-value list, DataTable and the Add supplier dialog pattern.

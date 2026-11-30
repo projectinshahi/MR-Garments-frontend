@@ -1,5 +1,4 @@
 import { addMonths, endOfMonth, format, parseISO } from "date-fns";
-import { z } from "zod";
 
 import type { FilterOption } from "@/components/shared/filters";
 
@@ -7,7 +6,9 @@ import type { FilterOption } from "@/components/shared/filters";
 // ?team=), turned into the API's query (from, to, supplierId, teamId). Missing or malformed values are left out, so a
 // hand-edited URL shows the unfiltered page instead of an error.
 
-export const isId = (value: string | null): value is string => z.uuid().safeParse(value).success;
+/** zod's z.uuid() pattern (RFC 9562: versions 1-8, plus nil and max), without loading zod on every report page. */
+const UUID = /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/;
+export const isId = (value: string | null): value is string => !!value && UUID.test(value);
 export const isMonth = (value: string | null): value is string => !!value && /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
 const asQuery = (query: URLSearchParams) => (query.size ? `?${query}` : "");
 

@@ -1,9 +1,11 @@
 import { addDays, formatISO, parseISO } from "date-fns";
-import { z } from "zod";
 
 import type { ContainerDetail, ContainerListItem, ContainerOptions, ContainerState, CreateContainerBody, UpdateContainerBody } from "@/lib/api/types";
-import { formatQty } from "@/lib/formatters";
 import type { Tone } from "@/types/domain";
+
+// The form schemas (zod) live in container-forms.ts, so the many pages that only need the statuses or the list logic
+// (reports, dashboard, supplier history) don't download zod.
+import type { LoadContainerValues, LoadLineValues } from "./container-forms";
 
 export const ALL = "all";
 
@@ -112,49 +114,6 @@ export const parseCount = (text: string) => Number(text.replace(/\D/g, "")) || 0
 
 export type LoadableLine = ContainerOptions["lines"][number];
 
-const lineSchema = z.object({
-  orderLineId: z.string(),
-  po: z.string(),
-  /** The line's order's container terms (CON-2): the container takes them; null (or absent) when not set. */
-  terms: z.enum(["FOB", "CNF"]).nullish(),
-  item: z.string(),
-  unit: z.string(),
-  received: z.number(),
-  loaded: z.number(),
-  bundles: z.string(),
-  quantity: z.string(),
-});
-export type LoadLineValues = z.infer<typeof lineSchema>;
-
-// Proposed wording: no approved messages exist for this form yet. The API checks the same rules (and uniqueness).
-export const loadContainerSchema = z
-  .object({
-    number: z.string().trim().min(1, "Enter the container number."),
-    shippingAgentId: z.string().min(1, "Choose a shipping agent."),
-    portOfLoading: z.string(),
-    portOfArrival: z.string(),
-    loadedOn: z.string().min(1, "Enter the loading date."),
-    sailedOn: z.string(),
-    eta: z.string().min(1, "Enter the expected arrival date."),
-    lines: z.array(lineSchema),
-  })
-  .superRefine((values, ctx) => {
-    if (values.loadedOn && values.eta && values.eta < values.loadedOn)
-      ctx.addIssue({ code: "custom", path: ["eta"], message: "The ETA can't be before the loading date." });
-    values.lines.forEach((line, i) => {
-      const left = line.received - line.loaded;
-      if (parseCount(line.quantity) > left)
-        ctx.addIssue({ code: "custom", path: ["lines", i, "quantity"], message: `Only ${formatQty(left, line.unit)} left to load.` });
-    });
-    if (!values.lines.some((line) => parseCount(line.quantity) > 0))
-      ctx.addIssue({ code: "custom", path: ["lines"], message: "Enter a quantity for at least one line." });
-    // The container takes its orders' terms (CON-3 checks the same): never a mix, never an order without terms.
-    const terms = loadTerms(values.lines);
-    if (terms.mixed) ctx.addIssue({ code: "custom", path: ["lines"], message: TERMS_TEXT.mixed(terms.fob, terms.cnf) });
-    else if (terms.missing.length > 0) ctx.addIssue({ code: "custom", path: ["lines"], message: TERMS_TEXT.missing(terms.missing) });
-  });
-export type LoadContainerValues = z.infer<typeof loadContainerSchema>;
-
 /** API field names, in screen order, so 409/422 `fields` land on them (`terms` has no field: it shows under the lines). */
 export const LOAD_FIELDS = ["number", "shippingAgentId", "loadedOn", "eta", "lines"] as const;
 
@@ -261,26 +220,6 @@ export const DATE_MESSAGES = {
 };
 
 export type ContainerDatesValues = { sailedOn: string; eta: string };
-type DatesContext = Pick<ContainerDetail, "loadedOn" | "sailedOn">;
-
-/** The CON-5 date rules for the fields this action shows; the ETA is checked against the new or saved sailing date. */
-export const containerDatesSchema = (action: ContainerAction, container: DatesContext, today: string) =>
-  z.object({ sailedOn: z.string(), eta: z.string() }).superRefine((values, ctx) => {
-    const fields = actionFields(action);
-    const issue = (path: "sailedOn" | "eta", message: string) => ctx.addIssue({ code: "custom", path: [path], message });
-    const sailedOn = fields.includes("sailedOn") ? values.sailedOn : (container.sailedOn ?? "");
-    const loadedOn = container.loadedOn ?? "";
-    if (fields.includes("sailedOn")) {
-      if (!sailedOn) issue("sailedOn", DATE_MESSAGES.sailedOnNeeded);
-      else if (sailedOn < loadedOn) issue("sailedOn", DATE_MESSAGES.sailedBeforeLoading);
-      else if (sailedOn > today) issue("sailedOn", DATE_MESSAGES.sailedFuture);
-    }
-    if (fields.includes("eta")) {
-      if (!values.eta) issue("eta", DATE_MESSAGES.etaNeeded);
-      else if (values.eta < loadedOn) issue("eta", DATE_MESSAGES.etaBeforeLoading);
-      else if (values.eta < sailedOn) issue("eta", DATE_MESSAGES.etaBeforeSailing);
-    }
-  });
 
 /** The CON-5 body: the status change, plus only the dates that differ from the saved ones (sail always sends its date). */
 export function toUpdateBody(action: ContainerAction, values: ContainerDatesValues, container: Pick<ContainerDetail, "sailedOn" | "eta">) {
