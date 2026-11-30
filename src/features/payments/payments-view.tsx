@@ -164,8 +164,9 @@ export function PaymentsView({ orders, payments, defaultPo, kpis, suppliers, age
   // page goes back to page 1 then, so the row just saved left the screen (a phone has no search box).
   const [page, setPage] = useState(0);
   // Payments by order is paged too (every order on one page made the Record payment dialog slow to open on phones), and
-  // for the same reason keeps its page here. The selected order's card shows whichever page its row is on.
-  const [orderPage, setOrderPage] = useState(0);
+  // for the same reason keeps its page here. It opens on the page that holds the selected order, so its row is in view
+  // next to its card; after that the card shows whichever page the user turns to.
+  const [orderPage, setOrderPage] = useState(() => Math.max(0, Math.floor(orders.findIndex((order) => order.po === defaultPo) / ORDERS_PAGE_SIZE)));
   // Kept between renders (a row click, a page change, a keystroke), so the tables reuse their rows and cells instead of
   // rebuilding every one: "Payments by order" lists every order.
   const visible = useMemo(() => filterOrders(orders, query), [orders, query]);

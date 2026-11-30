@@ -163,4 +163,17 @@ describe("PaymentsScreen (unified ledger)", () => {
     await user.type(screen.getByRole("searchbox", { name: "Search PO or supplier" }), "PO-40");
     expect(screen.getByText("Showing 1 to 10 of 15 orders")).toBeInTheDocument();
   });
+
+  it("opens Payments by order on the page that holds the selected order, so its row shows next to its card", () => {
+    // The default order is the first one with a payment: PO-4012, the 13th row, on page 2.
+    const many: PaymentsResponse = {
+      ...api,
+      orders: Array.from({ length: 15 }, (_, i) => paymentOrder(`PO-40${String(i).padStart(2, "0")}`)),
+      payments: [paymentRow("p9", { po: "PO-4012", orderId: "o-PO-4012" })],
+    };
+    render(<PaymentsScreen data={{ ...toPaymentsData(many, "2026-11-10"), ...NONE }} />);
+    expect(screen.getByText("Showing 11 to 15 of 15 orders")).toBeInTheDocument();
+    expect(within(tables()[1]!).getByRole("button", { name: "PO-4012" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "PO-4012 payments" })).toBeInTheDocument();
+  });
 });
