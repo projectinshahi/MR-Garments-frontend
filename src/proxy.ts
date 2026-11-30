@@ -3,7 +3,7 @@ import { type NextRequest, NextResponse, type ProxyConfig } from "next/server";
 import { canOpen, isPublicPath, SESSION_COOKIE, SESSION_ENDED_URL } from "@/config/navigation";
 import type { Me } from "@/lib/api/types";
 
-// Batch 1 sign-in routing (B3, E6, E7, E9, U37.1). Runs before every page.
+// Batch 1 sign-in routing (B3, E6, E7, E9, U37.1). Runs before every page load (not client navigations: see matcher).
 // - Signed out: public pages open; everything else goes to /login.
 // - Session ended: /login?reason=session-ended (the sign-in page shows M4).
 // - Signed in: /login goes to the user's landing page, and a page the role can't open redirects there too (P-b).
@@ -41,13 +41,17 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config: ProxyConfig = {
-  // Everything except the API forwarding, Next internals and files with an extension (images, icons), and router
-  // prefetches. A prefetch only fetches a page's App Shell (static, no API data: uncached fetches never run in it), yet
-  // each one cost a ME-1 call here, about one per visible link. The click's own request still comes through here.
+  // Page loads only: everything except the API forwarding, Next internals and files with an extension (images, icons),
+  // and the router's own requests (`rsc`: client navigations, router.refresh(), prefetches). Each of those cost a ME-1
+  // call here before anything rendered. They are still checked: every API call they make is authorised by the API, and
+  // a 401 there ends on sign-in with M4 (apiGet, getMe). A role's page access stays checked here on every page load.
   matcher: [
     {
       source: "/((?!api|_next/static|_next/image|favicon.ico|.*\\..*).*)",
-      missing: [{ type: "header", key: "next-router-prefetch" }],
+      missing: [
+        { type: "header", key: "rsc" },
+        { type: "header", key: "next-router-prefetch" },
+      ],
     },
   ],
 };

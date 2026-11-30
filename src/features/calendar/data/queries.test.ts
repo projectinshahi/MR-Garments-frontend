@@ -50,11 +50,9 @@ describe("getCalendar", () => {
     expect((await getCalendar()).deliveries).toEqual([]);
   });
 
-  it("shows POs as plain text without Orders access or a session", async () => {
+  it("shows POs as plain text without Orders access", async () => {
     vi.mocked(apiGet).mockResolvedValue([item]);
     vi.mocked(getMe).mockResolvedValue(me("None"));
-    expect((await getCalendar()).linkOrders).toBe(false);
-    vi.mocked(getMe).mockResolvedValue(null);
     expect((await getCalendar()).linkOrders).toBe(false);
   });
 

@@ -32,7 +32,7 @@ const TEST = user("u-test", "Test User", "test@mrgarments.com");
 const OLD = user("u-old", "Old Hand", "old@mrgarments.com", "Inactive");
 const IN_USE = new ApiError(409, "in_use", "Test User has signed in and recorded 3 receipts, so they can't be removed. Deactivate them instead.");
 
-function list({ canManage = true, meId = "u-suresh" }: { canManage?: boolean; meId?: string | null } = {}) {
+function list({ canManage = true, meId = "u-suresh" }: { canManage?: boolean; meId?: string } = {}) {
   const events = userEvent.setup();
   render(<UsersList users={[SURESH, TEST, OLD]} counts={{ active: 2, inactive: 1 }} roles={["Management", "China staff"]} canManage={canManage} meId={meId} />);
   return events;
@@ -126,7 +126,8 @@ describe("Remove user (USR-5)", () => {
     const m20 = MESSAGES.lastManagement;
     remove.mockRejectedValueOnce(new ApiError(409, "own_account", "You can't remove your own account."));
     remove.mockRejectedValueOnce(new ApiError(409, "last_management", m20));
-    const events = list({ meId: null });
+    // Remove shows on every row (as for another Management user), so the API decides about this one.
+    const events = list({ meId: "u-someone-else" });
 
     await removeAndConfirm(events, "Suresh Menon");
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("You can't remove your own account."));

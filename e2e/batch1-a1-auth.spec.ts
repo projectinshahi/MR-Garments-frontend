@@ -124,6 +124,29 @@ test("signing out from the user menu ends the session, and Back shows no app dat
   await expect(page).toHaveURL("/login");
 });
 
+// The proxy checks the session on page loads only (client navigations skip its ME-1 call): a page reached by a client
+// navigation finds the ended session through its own API calls (apiGet/getMe) and goes to sign-in with M4 (E6).
+test("a session that ended while a page was open sends the next client navigation to sign-in with M4", async ({ page, playwright, baseURL }) => {
+  expect(await signIn(page, "suresh@mrgarments.com")).toBe(200);
+  await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
+  await page.evaluate(() => Object.assign(window, { sameDocument: true }));
+  // End the session on the server only; the browser keeps its cookie, as after an expiry.
+  const session = (await page.context().cookies()).find((cookie) => cookie.name === "mrg.sid");
+  expect(session).toBeTruthy();
+  const other = await playwright.request.newContext({ baseURL, extraHTTPHeaders: { cookie: `${session!.name}=${session!.value}`, origin: baseURL ?? "" } });
+  expect((await other.post("/api/v1/auth/logout")).status()).toBe(204);
+  await other.dispose();
+
+  const navigation = page.waitForRequest((request) => request.url().includes("/orders") && !!request.headers().rsc && !request.headers()["next-router-prefetch"]);
+  await mainNav(page).getByRole("link", { name: "Orders", exact: true }).click();
+  await navigation;
+  await expect(page).toHaveURL("/login?reason=session-ended");
+  await expect(page.getByText("Your session has ended. Please sign in again.")).toBeVisible();
+  await expect(page.getByText("This page failed to load.")).toHaveCount(0);
+  // A client navigation all the way: no full page load on the way to sign-in.
+  expect(await page.evaluate(() => (window as Window & { sameDocument?: boolean }).sameDocument)).toBe(true);
+});
+
 // B3 (N-b, L-b, P-b) and B2 for each role, signing in through the form.
 const ROLES = [
   {

@@ -11,9 +11,11 @@ import { config, proxy } from "./proxy";
 describe("proxy matcher", () => {
   const runsFor = (url: string, headers?: Record<string, string>) => unstable_doesMiddlewareMatch({ config, url, headers });
 
-  it("runs for page loads and client navigations, not for router prefetches or the API", () => {
+  it("runs for page loads only: not for client navigations, refreshes, router prefetches or the API", () => {
     expect(runsFor("/orders")).toBe(true);
-    expect(runsFor("/orders", { rsc: "1", "next-router-state-tree": "%5B%5D" })).toBe(true);
+    expect(runsFor("/login")).toBe(true);
+    // A client navigation and router.refresh() (apiGet and getMe send an ended session to sign-in instead).
+    expect(runsFor("/orders", { rsc: "1", "next-router-state-tree": "%5B%5D" })).toBe(false);
     for (const kind of ["1", "2", "3"]) expect(runsFor("/orders", { rsc: "1", "next-router-prefetch": kind })).toBe(false);
     expect(runsFor("/api/v1/me")).toBe(false);
   });

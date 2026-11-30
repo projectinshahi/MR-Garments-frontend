@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, unstable_rethrow } from "next/navigation";
 
 import { type SearchParams, toParams } from "@/features/calendar/params";
 import type { AdvanceArchiveResponse, SupplierStatement } from "@/lib/api/deposits-types";
@@ -49,7 +49,12 @@ export const getHistoryEvents = (id: string, search: SearchParams) => tab<Histor
 /** The legacy archives (ADV-1, SD-1), read-only: shown as they are, never on the account. */
 export async function getHistoryArchive(id: string) {
   const key = encodeURIComponent(id);
-  const archive = <T,>(path: string) => apiGet<T>(path).catch((): null => null);
+  // Any failure hides that archive, but an ended session still goes to sign-in (apiGet's redirect).
+  const archive = <T,>(path: string) =>
+    apiGet<T>(path).catch((error: unknown): null => {
+      unstable_rethrow(error);
+      return null;
+    });
   const [advances, deposits] = await Promise.all([archive<AdvanceArchiveResponse>(`/suppliers/${key}/advances`), archive<SupplierStatement>(`/suppliers/${key}/deposits`)]);
   return { advances, deposits };
 }
