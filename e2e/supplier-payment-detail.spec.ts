@@ -208,10 +208,11 @@ test("a supplier's detail: opened from the report, its totals per currency, its 
   });
 
   await test.step("products: one row per order line, in the line's currency", async () => {
+    // Ordered, then Received (RPT-5D ordered/received, 102a191): every line here is received in full.
     await expect(products.getByRole("row")).toHaveCount(4);
-    await expect(products.getByRole("row").nth(1).getByRole("cell")).toHaveText(["Polo shirts", usd.po, "40 pcs", "$5.00", "$200", "USD"]);
-    await expect(products.getByRole("row").nth(2).getByRole("cell")).toHaveText(["Denim jeans", cny.po, "100 pcs", "¥10.00", "¥1,000", "CNY"]);
-    await expect(products.getByRole("row").nth(3).getByRole("cell")).toHaveText(["Cotton fabric", cny.po, "50 m", "¥4.00", "¥200", "CNY"]);
+    await expect(products.getByRole("row").nth(1).getByRole("cell")).toHaveText(["Polo shirts", usd.po, "40 pcs", "40 pcs", "$5.00", "$200", "USD"]);
+    await expect(products.getByRole("row").nth(2).getByRole("cell")).toHaveText(["Denim jeans", cny.po, "100 pcs", "100 pcs", "¥10.00", "¥1,000", "CNY"]);
+    await expect(products.getByRole("row").nth(3).getByRole("cell")).toHaveText(["Cotton fabric", cny.po, "50 m", "50 m", "¥4.00", "¥200", "CNY"]);
     for (const list of [payments, orders, products]) await expect(list.getByText(other.po)).toHaveCount(0);
   });
 
