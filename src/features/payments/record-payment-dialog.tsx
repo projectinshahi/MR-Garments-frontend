@@ -2,11 +2,12 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { type FieldErrors, type UseFormRegisterReturn, useForm, useWatch } from "react-hook-form";
 
 import { Callout } from "@/components/shared/cards";
 import { NativeSelect, RequiredMark } from "@/components/shared/form";
+import { SearchCombobox, type SearchOption } from "@/components/shared/search-combobox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
@@ -55,6 +56,12 @@ export type FreightOrder = { orderId: string; po: string; currency: Currency; ex
 
 type FieldName = "amount" | "paidOn" | "rateInr" | "mode" | "reference" | "notes";
 type MoneyErrors = FieldErrors<Pick<SupplierPaymentInput, FieldName>>;
+
+/** Suppliers whose name contains the typed text, any case, in the API's order (by name). */
+const searchSuppliers = (options: readonly SearchOption[], query: string) => {
+  const text = query.trim().toLowerCase();
+  return options.filter((option) => option.label.toLowerCase().includes(text));
+};
 
 /** One request id per opened dialog: a retry after a lost answer sends the same one, so the API records the payment once. */
 export const newRequestId = () => crypto.randomUUID();
@@ -135,7 +142,7 @@ function SupplierPaymentForm({
   const [today] = useState(() => todayInIndia());
   const [requestId] = useState(newRequestId);
   const fixed = fixedId ? suppliers.find((s) => s.id === fixedId) : undefined;
-  const [name, setName] = useState(fixed?.name ?? "");
+  const supplierOptions = useMemo(() => suppliers.map((s) => ({ value: s.id, label: s.name })), [suppliers]);
   const find = (id: string) => suppliers.find((s) => s.id === id);
   const { register, handleSubmit, setError, setValue, getValues, control, formState } = useForm<SupplierPaymentInput, unknown, SupplierPaymentValues>({
     // The currency's own rules: an INR payment takes no rate. Options are the chosen supplier's (D10).
@@ -160,13 +167,13 @@ function SupplierPaymentForm({
     const typed = getValues("rateInr");
     if (typed === "" || typed === defaultRate(supplier, currency)) setValue("rateInr", defaultRate(next, nextCurrency));
   }
-  function chooseName(text: string) {
-    setName(text);
-    const match = suppliers.find((s) => s.name.toLowerCase() === text.trim().toLowerCase());
-    if ((match?.id ?? "") === supplierId) return;
+  /** A new supplier brings its own currency (D10) and rate. */
+  function chooseSupplier(id: string) {
+    if (id === supplierId) return;
+    const match = find(id);
     const nextCurrency = defaultCurrency(match);
     follow(match, nextCurrency);
-    setValue("supplierId", match?.id ?? "", { shouldValidate: formState.isSubmitted });
+    setValue("supplierId", id, { shouldValidate: formState.isSubmitted });
     setValue("currency", nextCurrency);
   }
 
@@ -204,25 +211,22 @@ function SupplierPaymentForm({
             {fixed ? (
               <Input id="payment-supplier" readOnly size="sm" value={fixed.name} />
             ) : (
-              // Searchable (native datalist): type part of the name and pick it.
-              <>
-                <Input
-                  id="payment-supplier"
-                  required
-                  size="sm"
-                  list="payment-supplier-options"
-                  autoComplete="off"
-                  placeholder="Search supplier"
-                  value={name}
-                  onChange={(event) => chooseName(event.target.value)}
-                  aria-invalid={!!errors.supplierId}
-                />
-                <datalist id="payment-supplier-options">
-                  {suppliers.map((s) => (
-                    <option key={s.id} value={s.name} />
-                  ))}
-                </datalist>
-              </>
+              // A dropdown with a search box, drawn in the page (a native datalist only matched an exact name, so part of
+              // a name chose nothing and Currency stayed disabled, and its list depended on the browser).
+              <SearchCombobox
+                id="payment-supplier"
+                value={supplierId}
+                onChange={chooseSupplier}
+                options={supplierOptions}
+                search={searchSuppliers}
+                invalid={!!errors.supplierId}
+                placeholder="Select supplier"
+                searchLabel="Search suppliers"
+                searchPlaceholder="Search supplier"
+                listLabel="Suppliers"
+                noMatch={(query) => `No supplier matches “${query}”.`}
+                empty="No supplier to choose. Close and try again."
+              />
             )}
             <FieldError errors={[errors.supplierId]} />
           </Field>

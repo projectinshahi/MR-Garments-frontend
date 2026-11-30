@@ -19,6 +19,11 @@ const card = (page: Page, po: string) => page.locator("section").filter({ has: p
 const dialog = (page: Page, name = "Record payment") => page.getByRole("dialog", { name });
 const input = (scope: Locator, name: string) => scope.getByRole("textbox", { name, exact: true });
 const select = (scope: Locator, name: string) => scope.getByRole("combobox", { name, exact: true });
+/** Record payment's Supplier dropdown: open it and click the supplier (its list is in a portal, outside the dialog). */
+async function pickSupplier(form: Locator, name: string) {
+  await select(form, "Supplier").click();
+  await form.page().getByRole("listbox", { name: "Suppliers" }).getByRole("option", { name, exact: true }).click();
+}
 const balance = (scope: Locator) => scope.getByRole("status", { name: "Balance now and after" });
 const paymentsOfSupplier = async (api: Api, supplierId: string) => (await api.get<PaymentsResponse>("/payments")).payments.filter((p) => p.supplierId === supplierId);
 
@@ -127,7 +132,7 @@ test("Record payment: opens, cancels, checks every field, shows the balance befo
   await expect(form.getByText("Enter the date the payment was made.")).toBeVisible();
 
   // The supplier: its currency, its saved rate prefilled, and the balance now → after as you type.
-  await select(form, "Supplier").fill(supplier.name);
+  await pickSupplier(form, supplier.name);
   await expect(select(form, "Currency")).toHaveValue("CNY");
   await expect(input(form, "Rate (₹ per ¥)")).toHaveValue("12.5");
   await expect(balance(form)).toHaveText("Payable to supplier ¥5,000.00 → Payable to supplier ¥5,000.00");
@@ -252,7 +257,7 @@ test.describe("Accounts (payments Enter)", () => {
     await page.goto("/payments");
     await page.getByRole("button", { name: "+ Record payment", exact: true }).click();
     const form = dialog(page);
-    await select(form, "Supplier").fill(supplier.name);
+    await pickSupplier(form, supplier.name);
     await input(form, "Amount (¥)").fill("3000");
     await input(form, "Rate (₹ per ¥)").fill("12");
     await input(form, "Mode").fill("Bank transfer");

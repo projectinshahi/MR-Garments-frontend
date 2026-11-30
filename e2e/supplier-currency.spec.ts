@@ -172,7 +172,8 @@ test("New order and payments take the supplier's currency and rate; the API refu
     await page.goto("/payments");
     await page.getByRole("button", { name: "+ Record payment", exact: true }).click();
     const form = dialog(page, "Record payment");
-    await form.getByRole("combobox", { name: "Supplier", exact: true }).fill(name);
+    await form.getByRole("combobox", { name: "Supplier", exact: true }).click();
+    await page.getByRole("listbox", { name: "Suppliers" }).getByRole("option", { name, exact: true }).click();
     await expect(form.getByRole("combobox", { name: "Currency", exact: true })).toHaveValue("USD");
     await expect(form.getByRole("textbox", { name: "Rate (₹ per $)", exact: true })).toHaveValue("88");
     await expect(form.getByText("Supplier rate now: 1 USD = ₹88.00. Change it if this payment used another.")).toBeVisible();

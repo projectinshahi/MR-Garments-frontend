@@ -40,6 +40,11 @@ const ledgerPage = (id: string) => `/supplier-ledger/${id}`;
 const dialog = (page: Page, name: string | RegExp) => page.getByRole("dialog", { name });
 const input = (scope: Locator, name: string) => scope.getByRole("textbox", { name, exact: true });
 const select = (scope: Locator, name: string) => scope.getByRole("combobox", { name, exact: true });
+/** Record payment's Supplier dropdown: open it and click the supplier (its list is in a portal, outside the dialog). */
+async function pickSupplier(form: Locator, name: string) {
+  await select(form, "Supplier").click();
+  await form.page().getByRole("listbox", { name: "Suppliers" }).getByRole("option", { name, exact: true }).click();
+}
 const balance = (scope: Locator) => scope.getByRole("status", { name: "Balance now and after" });
 /** The statement's rows (the Statement tab's table). */
 const statement = (page: Page) => page.getByRole("tabpanel").getByRole("row");
@@ -50,7 +55,7 @@ async function recordPayment(page: Page, supplier: string, amount: string, extra
   await page.goto("/payments");
   await page.getByRole("button", { name: "+ Record payment", exact: true }).click();
   const form = dialog(page, "Record payment");
-  await select(form, "Supplier").fill(supplier);
+  await pickSupplier(form, supplier);
   await input(form, "Amount (¥)").fill(amount);
   await input(form, "Mode").fill(extra.mode ?? "Bank transfer");
   if (extra.reference) await input(form, "Reference").fill(extra.reference);
@@ -65,7 +70,7 @@ test("Record payment: pick the supplier, its currency and rate, see the balance 
   await page.getByRole("button", { name: "+ Record payment", exact: true }).click();
   const form = dialog(page, "Record payment");
   await expect(select(form, "Currency")).toBeDisabled();
-  await select(form, "Supplier").fill(supplier.name);
+  await pickSupplier(form, supplier.name);
   await expect(select(form, "Currency")).toHaveValue("CNY");
   await expect(select(form, "Currency").getByRole("option")).toHaveText(["CNY"]);
   await expect(input(form, "Rate (₹ per ¥)")).toHaveValue("12.5");
@@ -309,7 +314,7 @@ test("after the supplier's currency changes, Record payment still offers the old
   await page.goto("/payments");
   await page.getByRole("button", { name: "+ Record payment", exact: true }).click();
   const form = dialog(page, "Record payment");
-  await select(form, "Supplier").fill(supplier.name);
+  await pickSupplier(form, supplier.name);
   // The supplier's currency now first chosen; CNY still offered (¥1,000 payable), in the fixed order CNY, USD.
   await expect(select(form, "Currency")).toHaveValue("USD");
   await expect(select(form, "Currency").getByRole("option")).toHaveText(["CNY", "USD"]);
@@ -330,7 +335,7 @@ test("after the supplier's currency changes, Record payment still offers the old
   expect(choices.suppliers.find((s) => s.id === supplier.id)!.currencyOptions).toEqual(["USD"]);
   await page.reload();
   await page.getByRole("button", { name: "+ Record payment", exact: true }).click();
-  await select(dialog(page, "Record payment"), "Supplier").fill(supplier.name);
+  await pickSupplier(dialog(page, "Record payment"), supplier.name);
   await expect(select(dialog(page, "Record payment"), "Currency").getByRole("option")).toHaveText(["USD"]);
 });
 

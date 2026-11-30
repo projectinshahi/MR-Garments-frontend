@@ -40,8 +40,14 @@ async function open(supplierId?: string, canApprove = false) {
   return { user, dialog, field, submit };
 }
 
+/** The Supplier dropdown: open it and click the supplier in its list (by aria-label: role queries are slow here). */
+async function pick(form: Awaited<ReturnType<typeof open>>, supplier: string) {
+  await form.user.click(form.field("Supplier"));
+  await form.user.click(within(screen.getByLabelText("Suppliers")).getByLabelText(supplier));
+}
+
 async function fill(form: Awaited<ReturnType<typeof open>>, supplier = "Ningbo Knits") {
-  await form.user.type(form.field("Supplier"), supplier);
+  await pick(form, supplier);
   await form.user.type(form.field("Amount"), "2,345.67");
   fireEvent.change(form.field("Paid on"), { target: { value: "2026-11-09" } });
   await form.user.type(form.field("Mode"), "Bank transfer");
@@ -167,9 +173,51 @@ describe("RecordPaymentDialog (one supplier payment, no order)", () => {
 
   it("blocks a held supplier with the review message", async () => {
     const form = await open();
-    await form.user.type(form.field("Supplier"), "Shantou Toys");
+    await pick(form, "Shantou Toys");
     expect(within(form.dialog).getByRole("alert")).toHaveTextContent("This supplier's account is pending review.");
     expect(form.submit).toBeDisabled();
+  });
+
+  // 2026-11-30: the Supplier box was a native datalist; part of a name chose nothing, so Currency stayed disabled.
+  it("Supplier is a dropdown: lists every supplier, searches part of a name, a click picks it and Currency follows", async () => {
+    const form = await open();
+    expect(form.field("Supplier")).toHaveTextContent("Select supplier");
+    expect(form.field("Currency")).toBeDisabled();
+    await form.user.click(form.field("Supplier"));
+    const list = screen.getByRole("listbox", { name: "Suppliers" });
+    expect(within(list).getAllByRole("option").map((o) => o.getAttribute("aria-label"))).toEqual(["Ningbo Knits", "Boston Denim", "Kochi Mills", "Shantou Toys"]);
+    const search = screen.getByRole("searchbox", { name: "Search suppliers" });
+    expect(search).toHaveFocus();
+    await form.user.type(search, "DENIM");
+    expect(within(list).getAllByRole("option").map((o) => o.getAttribute("aria-label"))).toEqual(["Boston Denim"]);
+    await form.user.click(within(list).getByRole("option", { name: "Boston Denim" }));
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    expect(form.field("Supplier")).toHaveTextContent("Boston Denim");
+    expect(form.field("Currency")).toBeEnabled();
+    expect(form.field("Currency")).toHaveValue("USD");
+    expect(form.field("Rate (₹ per $)")).toHaveValue("88");
+
+    // Changing it: the list opens on every supplier again, the chosen one ticked; the new one brings its currency and rate.
+    await form.user.click(form.field("Supplier"));
+    expect(within(screen.getByRole("listbox", { name: "Suppliers" })).getAllByRole("option")).toHaveLength(4);
+    expect(screen.getByRole("option", { name: "Boston Denim" })).toHaveAttribute("aria-selected", "true");
+    await form.user.click(screen.getByRole("option", { name: "Ningbo Knits" }));
+    expect(form.field("Supplier")).toHaveTextContent("Ningbo Knits");
+    expect(form.field("Currency")).toHaveValue("CNY");
+    expect(form.field("Rate (₹ per ¥)")).toHaveValue("12.1");
+  });
+
+  it("Supplier works from the keyboard: Enter opens, type, arrows move, Enter picks; nothing matching says so", async () => {
+    const form = await open();
+    form.field("Supplier").focus();
+    await form.user.keyboard("{Enter}");
+    await form.user.keyboard("zzz");
+    expect(screen.getByRole("status")).toHaveTextContent("No supplier matches “zzz”.");
+    await form.user.clear(screen.getByRole("searchbox", { name: "Search suppliers" }));
+    await form.user.keyboard("o{ArrowDown}{Enter}");
+    // "o" matches Ningbo Knits, Boston Denim, Kochi Mills and Shantou Toys; one down is Boston Denim.
+    expect(form.field("Supplier")).toHaveTextContent("Boston Denim");
+    expect(form.field("Currency")).toHaveValue("USD");
   });
 
   it("from an order, the supplier is fixed", async () => {

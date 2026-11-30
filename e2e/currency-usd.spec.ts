@@ -62,7 +62,8 @@ test("a USD supplier's order is placed in dollars at its rate, paid at typed INR
     await page.goto("/payments");
     await page.getByRole("button", { name: "+ Record payment", exact: true }).click();
     const form = page.getByRole("dialog", { name: "Record payment" });
-    await form.getByRole("combobox", { name: "Supplier", exact: true }).fill(name);
+    await form.getByRole("combobox", { name: "Supplier", exact: true }).click();
+    await page.getByRole("listbox", { name: "Suppliers" }).getByRole("option", { name, exact: true }).click();
     await expect(form.getByRole("combobox", { name: "Currency", exact: true })).toHaveValue("USD");
     await expect(form.getByRole("textbox", { name: "Rate (₹ per $)", exact: true })).toHaveValue("88");
     await form.getByRole("textbox", { name: "Amount ($)", exact: true }).fill("700");
