@@ -32,12 +32,14 @@ const TABS: { segment: string; label: string; chip: string; section?: "payments"
  */
 export async function OrderDetailFrame({ params, children }: { params: Promise<{ po: string }>; children: React.ReactNode }) {
   const { po } = await params;
+  // Only an editor needs the item choices (ORD-2): asked for alongside ORD-4, used only if the order is still editable.
+  const editorItems = getMe().then((me) => (orderPermissions(me).canEdit ? getActiveItems() : []));
+  editorItems.catch(() => {}); // a failure counts only where it is awaited below
   const [order, me] = await Promise.all([getOrderDetail(po), getMe()]);
   if (!order) notFound();
   const permissions = orderPermissions(me);
   const canEdit = permissions.canEdit && isEditableStage(order.stage);
-  // Only an editor needs the item choices (ORD-2).
-  const items = canEdit ? await getActiveItems() : [];
+  const items = canEdit ? await editorItems : [];
   const { stage, orderDate, deliveryDate, currency, depositRequiredCny, terms, held, lines } = order;
   const tabs: RouteTab[] = TABS.filter((tab) => !tab.section || order[tab.section] !== null).map((tab) => ({
     href: `${orderHref(order.po)}${tab.segment}`,

@@ -11,6 +11,9 @@ import { getMe } from "@/lib/session";
 export const metadata: Metadata = { title: "New order" };
 
 export default async function NewOrderPage() {
+  // ORD-2 is asked for alongside ME-1; a viewer's refusal is never shown (they get the access message).
+  const form = getNewOrder();
+  form.catch(() => {});
   const me = await getMe();
   if (!me || !hasAccess(me, "ordersEdit", "Enter")) {
     // Viewers can open Orders but ORD-3 would refuse them, so they get no form.
@@ -23,7 +26,7 @@ export default async function NewOrderPage() {
       </>
     );
   }
-  const data = await getNewOrder();
+  const data = await form;
   // A new key after each placed order (the next PO changes) remounts the form empty, although the route stays mounted.
   return <NewOrderScreen key={data.options.nextPo} data={data} />;
 }

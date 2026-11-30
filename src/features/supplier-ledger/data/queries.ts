@@ -39,17 +39,19 @@ export async function getSupplierLedger(supplierId: string) {
   let ledger: SupplierLedgerResponse;
   let advances: AdvanceArchiveResponse | null;
   let deposits: SupplierStatement | null;
+  let access: Awaited<ReturnType<typeof getAccess>>;
   try {
-    [ledger, advances, deposits] = await Promise.all([
+    [ledger, advances, deposits, access] = await Promise.all([
       apiGet<SupplierLedgerResponse>(`/suppliers/${id}/ledger`),
       archive<AdvanceArchiveResponse>(`/suppliers/${id}/advances`),
       archive<SupplierStatement>(`/suppliers/${id}/deposits`),
+      getAccess(),
     ]);
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) notFound();
     throw error;
   }
-  return { ledger, advances, deposits, today: todayInIndia(), ...(await getAccess()) };
+  return { ledger, advances, deposits, today: todayInIndia(), ...access };
 }
 
 export type MilestonesData = Awaited<ReturnType<typeof getMilestones>>;

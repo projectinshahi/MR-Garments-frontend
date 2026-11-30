@@ -41,9 +41,12 @@ export async function getContainersList() {
  * user can't load containers (containers below Enter): the page shows an access message instead.
  */
 export async function getLoadContainer() {
+  // CON-2 is asked for alongside ME-1; below containers Enter its answer (403) is dropped unread.
+  const form = apiGet<ContainerOptions>("/containers/options");
+  form.catch(() => {});
   const me = await getMe();
   if (!me || !hasAccess(me, "containers", "Enter")) return null;
-  const options = await apiGet<ContainerOptions>("/containers/options");
+  const options = await form;
   return { ...options, today: todayInIndia() };
 }
 

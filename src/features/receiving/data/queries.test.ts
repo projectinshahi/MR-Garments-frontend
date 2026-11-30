@@ -97,12 +97,12 @@ describe("getRecordReceipt", () => {
     expect(data?.today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
-  it("is null, without calling the API, below receiving Enter", async () => {
+  it("is null below receiving Enter: REC-1/REC-2 are asked for alongside ME-1, their refusal dropped unread", async () => {
+    answer({ "/receipts": new ApiError(403, "forbidden", "No"), "/receipts/options": new ApiError(403, "forbidden", "No") });
     getMe.mockResolvedValue(viewer);
     expect(await getRecordReceipt()).toBeNull();
     getMe.mockResolvedValue(null);
     expect(await getRecordReceipt()).toBeNull();
-    expect(apiGet).not.toHaveBeenCalled();
   });
 
   it("rejects when REC-2 fails", async () => {

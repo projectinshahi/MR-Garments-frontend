@@ -53,18 +53,18 @@ describe("containers queries", () => {
     expect(await getContainersList()).toMatchObject({ canEnter: true, canDelete: true, linkPos: true });
   });
 
-  it("returns CON-2 options with today, or null without Enter (no CON-2 call)", async () => {
+  it("returns CON-2 options with today, or null without Enter (CON-2's refusal dropped unread)", async () => {
     const options = { agents: [{ id: "a1", name: "Sino Freight" }], lines: [] };
     apiGet.mockResolvedValue(options);
     expect(await getLoadContainer()).toEqual({ ...options, today: "2026-09-30" });
     expect(apiGet).toHaveBeenCalledWith("/containers/options");
 
-    apiGet.mockClear();
+    // CON-2 is asked for alongside ME-1 (one round trip); a user below Enter gets null, never its 403.
+    apiGet.mockRejectedValue(new ApiError(403, "forbidden", "No"));
     getMe.mockResolvedValue(viewer);
     expect(await getLoadContainer()).toBeNull();
     getMe.mockResolvedValue(null);
     expect(await getLoadContainer()).toBeNull();
-    expect(apiGet).not.toHaveBeenCalled();
   });
 
   it("reads CON-4, and null for an unknown container", async () => {

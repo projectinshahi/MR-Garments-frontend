@@ -92,10 +92,13 @@ export async function getReceivingList() {
  * null when the user can't enter receipts (receiving below Enter): the page shows an access message instead.
  */
 export async function getRecordReceipt() {
+  // ponytail: reads every receipt for the deliveries panel; filter server-side (REC-1 ?orderId=) if the list grows large.
+  // Both are asked for alongside ME-1; below receiving Enter their answers (403) are dropped unread.
+  const lists = Promise.all([apiGet<ReceiptOptions>("/receipts/options"), apiGet<ReceiptListItem[]>("/receipts")]);
+  lists.catch(() => {});
   const me = await getMe();
   if (!me || !hasAccess(me, "receiving", "Enter")) return null;
-  // ponytail: reads every receipt for the deliveries panel; filter server-side (REC-1 ?orderId=) if the list grows large.
-  const [options, receipts] = await Promise.all([apiGet<ReceiptOptions>("/receipts/options"), apiGet<ReceiptListItem[]>("/receipts")]);
+  const [options, receipts] = await lists;
   // canApprove: Management (payments Full) may approve a receipt that changes a final landed cost (REC-3 409).
   return { options, receipts, receivedBy: me.name, today: todayInIndia(), canApprove: hasAccess(me, "payments", "Full") };
 }

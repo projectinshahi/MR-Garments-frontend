@@ -88,12 +88,11 @@ describe("getPayments", () => {
     expect(await getPayments()).toMatchObject({ canVoid: true, linkPo: false });
   });
 
-  it("offers no recording to viewers, nor reads ORD-2 or ADV-5 for them", async () => {
+  it("offers no recording to viewers: ORD-2 and ADV-5 (read alongside ME-1) are dropped, refused or not", async () => {
     getMe.mockResolvedValue(me("View", "None"));
-    answer(
-      () => Promise.reject(new Error("ORD-2 must not be read")),
-      () => Promise.reject(new Error("ADV-5 must not be read")),
-    );
+    answer(() => Promise.reject(new ApiError(403, "forbidden", "no")));
+    expect(await getPayments()).toMatchObject({ agents: null, suppliers: null, canVoid: false });
+    answer(() => Promise.resolve({ agents: AGENTS }));
     expect(await getPayments()).toMatchObject({ agents: null, suppliers: null, canVoid: false });
   });
 

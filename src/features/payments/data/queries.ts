@@ -95,25 +95,24 @@ export type PaymentsScreenData = Awaited<ReturnType<typeof getPayments>>;
  * What the signed-in user may do here. payments Enter: Record payment (ADV-5's suppliers with their currencies and
  * balances) and Record sea freight payment (ORD-2's shipping agents); `suppliers`/`agents` null without it. A 403 or
  * any failure on either list just means none. payments Full: Void. `linkPo`: POs open the order page.
+ * The two lists are read together with ME-1 (one round trip, not two) and dropped when the user may not enter.
  */
 export async function getPaymentAccess() {
-  const me = await getMe();
+  const [me, agentList, supplierList] = await Promise.all([
+    getMe(),
+    apiGet<OrderOptions>("/orders/options").then(
+      (options) => options.agents,
+      (): OrderOptions["agents"] => [],
+    ),
+    apiGet<AdvanceSuppliersResponse>("/supplier-advances/suppliers").then(
+      (response) => response.suppliers,
+      (): AdvanceSupplierOption[] => [],
+    ),
+  ]);
   const canEnter = !!me && hasAccess(me, "payments", "Enter");
-  const [agents, suppliers] = canEnter
-    ? await Promise.all([
-        apiGet<OrderOptions>("/orders/options").then(
-          (options) => options.agents,
-          (): OrderOptions["agents"] => [],
-        ),
-        apiGet<AdvanceSuppliersResponse>("/supplier-advances/suppliers").then(
-          (response) => response.suppliers,
-          (): AdvanceSupplierOption[] => [],
-        ),
-      ])
-    : [null, null];
   return {
-    agents,
-    suppliers,
+    agents: canEnter ? agentList : null,
+    suppliers: canEnter ? supplierList : null,
     linkPo: !!me && canOpen(me, "/orders"),
     // PAY-3 (void) and LED-3 (adjustment) need payments Full (Management); the API refuses anyone else too.
     canVoid: !!me && hasAccess(me, "payments", "Full"),
