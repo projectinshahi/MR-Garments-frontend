@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { ReceiptListItem, ReceiptOptions } from "@/lib/api/types";
 
 import type { ReceiptLine } from "./data/queries";
+import { receiptSchema } from "./receipt-form";
 import {
   ALL,
   deliveryEvents,
@@ -10,7 +11,6 @@ import {
   fullyReceived,
   lineStatus,
   paymentEffect,
-  receiptSchema,
   receivingKpis,
   remarkRequired,
   SHORT_REMARK,

@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 
 import type { RecordReceiptData } from "./data/queries";
 import { FinalApprovalDialog, needsFinalApproval } from "./final-approval-dialog";
+import { type ReceiptFormValues, receiptSchema, toReceiptBody } from "./receipt-form";
 import {
   balanceOf,
   deliveryEvents,
@@ -31,10 +32,7 @@ import {
   fullyReceived,
   lineStatus,
   paymentEffect,
-  receiptSchema,
   remarkRequired,
-  toReceiptBody,
-  type ReceiptFormValues,
 } from "./receiving-logic";
 
 // Measured from 21_7_Receiving_(China)_-_Stage_2_form.jpeg: 12.5 px bold labels 5 px above the field, 12 px table
