@@ -137,4 +137,30 @@ describe("PaymentsScreen (unified ledger)", () => {
     expect(screen.getByText(/Showing 11 to 15 of 15 payments/)).toBeInTheDocument();
     expect(screen.getByRole("row", { name: /REF-14-b/ })).toBeInTheDocument();
   });
+
+  it("pages Payments by order: the page survives a refresh, the selected card stays on other pages, a search starts at page 1", async () => {
+    const user = userEvent.setup();
+    const many: PaymentsResponse = { ...api, orders: Array.from({ length: 15 }, (_, i) => paymentOrder(`PO-40${String(i).padStart(2, "0")}`)) };
+    const data = () => ({ ...toPaymentsData(many, "2026-11-10"), ...NONE });
+    const { rerender } = render(<PaymentsScreen data={data()} />);
+    const orders = () => within(tables()[1]!);
+    expect(screen.getByText("Showing 1 to 10 of 15 orders")).toBeInTheDocument();
+    expect(orders().getAllByRole("row")).toHaveLength(11);
+    await user.click(screen.getAllByRole("button", { name: "Page 2" }).at(-1)!);
+    expect(screen.getByText("Showing 11 to 15 of 15 orders")).toBeInTheDocument();
+    await user.click(orders().getByRole("button", { name: "PO-4014" }));
+    expect(screen.getByRole("heading", { level: 2, name: "PO-4014 payments" })).toBeInTheDocument();
+
+    rerender(<PaymentsScreen data={data()} />); // router.refresh(): new arrays, same rows
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(screen.getByText("Showing 11 to 15 of 15 orders")).toBeInTheDocument();
+
+    await user.click(screen.getAllByRole("button", { name: "Page 1" }).at(-1)!);
+    expect(orders().queryByRole("button", { name: "PO-4014" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "PO-4014 payments" })).toBeInTheDocument();
+
+    await user.click(screen.getAllByRole("button", { name: "Page 2" }).at(-1)!);
+    await user.type(screen.getByRole("searchbox", { name: "Search PO or supplier" }), "PO-40");
+    expect(screen.getByText("Showing 1 to 10 of 15 orders")).toBeInTheDocument();
+  });
 });

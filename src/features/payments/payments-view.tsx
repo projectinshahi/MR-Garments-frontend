@@ -30,6 +30,7 @@ import { VoidPaymentButton } from "./void-payment";
 // 10 px cell padding as measured in 16_5_Deposits_&_Payments.jpeg; PO / Supplier takes the rest.
 const PAD = "px-2.5 first:pl-2.5 last:pr-2.5";
 const PAYMENTS_PAGE_SIZE = 10;
+const ORDERS_PAGE_SIZE = 10;
 const head = (label: string) => <span className="block pt-1.5 text-xs">{label}</span>;
 
 /**
@@ -162,11 +163,15 @@ export function PaymentsView({ orders, payments, defaultPo, kpis, suppliers, age
   // The Payments table's page is kept here: the refresh after an Edit or Void sends new rows, and a table that owns its
   // page goes back to page 1 then, so the row just saved left the screen (a phone has no search box).
   const [page, setPage] = useState(0);
+  // Payments by order is paged too (every order on one page made the Record payment dialog slow to open on phones), and
+  // for the same reason keeps its page here. The selected order's card shows whichever page its row is on.
+  const [orderPage, setOrderPage] = useState(0);
   // Kept between renders (a row click, a page change, a keystroke), so the tables reuse their rows and cells instead of
   // rebuilding every one: "Payments by order" lists every order.
   const visible = useMemo(() => filterOrders(orders, query), [orders, query]);
   const shownPayments = useMemo(() => filterPayments(payments, query), [payments, query]);
   const paymentsPage = Math.min(page, Math.max(0, Math.ceil(shownPayments.length / PAYMENTS_PAGE_SIZE) - 1));
+  const ordersPage = Math.min(orderPage, Math.max(0, Math.ceil(visible.length / ORDERS_PAGE_SIZE) - 1));
   const selected = visible.find((order) => order.po === selectedPo);
   const single = useMemo(() => {
     const currencies = new Set(orders.map((order) => order.currency));
@@ -191,6 +196,7 @@ export function PaymentsView({ orders, payments, defaultPo, kpis, suppliers, age
                 onValueChange={(value) => {
                   setQuery(value);
                   setPage(0);
+                  setOrderPage(0);
                 }}
                 className="w-[170px] lg:w-[250px]"
               />
@@ -236,6 +242,7 @@ export function PaymentsView({ orders, payments, defaultPo, kpis, suppliers, age
               selectedRowId={selectedPo ?? undefined}
               onRowClick={selectRow}
               emptyState={orders.length ? "No orders match your search." : "No orders yet."}
+              pagination={{ pageSize: ORDERS_PAGE_SIZE, itemLabel: "orders", pageIndex: ordersPage, onPageChange: setOrderPage }}
               className="mt-2.5"
             />
             <CardNote size="sm" className="mt-3 block">
