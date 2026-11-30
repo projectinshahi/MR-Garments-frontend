@@ -63,8 +63,6 @@ const voidable = (entry: LedgerEntry, supplier: string) => ({
   reference: entry.payment?.reference ?? "",
 });
 
-
-
 /** Void (PAY-3) on a payment row: payments Full. */
 const voidColumn = (supplier: string): ColumnDef<LedgerEntry> => ({
   id: "actions",
@@ -99,9 +97,6 @@ const orderColumns = (linkPo: boolean): ColumnDef<LedgerOrder>[] => {
     },
   ];
 };
-
-
-
 
 /** A held account's raw legacy records (D4): read-only, counted nowhere. */
 function HeldRecords({ held }: { held: HeldAccount }) {
