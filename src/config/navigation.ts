@@ -45,7 +45,8 @@ export const MANAGEMENT_NAV: NavSection[] = [
   {
     label: "Admin",
     items: [
-      { title: "Settings", href: "/settings" },
+      // Straight to the first tab (/settings only redirects there); every tab keeps it lit.
+      { title: "Settings", href: "/settings/suppliers", match: ["/settings"] },
       { title: "Users", href: "/users" },
     ],
   },

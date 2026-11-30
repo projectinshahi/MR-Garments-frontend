@@ -44,11 +44,7 @@ async function clickThrough(page: Page, nav: () => Locator, links: { name: strin
 test("every sidebar item opens its page", async ({ page }) => {
   const problems = watch(settled(page));
   await page.goto("/");
-  const links = MANAGEMENT_NAV.flatMap((section) => section.items).map((item) => ({
-    name: item.title,
-    // /settings opens its first tab.
-    path: item.href === "/settings" ? "/settings/suppliers" : item.href,
-  }));
+  const links = MANAGEMENT_NAV.flatMap((section) => section.items).map((item) => ({ name: item.title, path: item.href }));
   for (const { name, path } of links) {
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name, exact: true }).click();
     await expectOpened(page, path);

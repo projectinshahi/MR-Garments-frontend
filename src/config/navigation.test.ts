@@ -65,4 +65,11 @@ describe("Payments and Supplier ledger in the sidebar (D14)", () => {
     // Items without a `match` keep matching by their own address.
     expect(isActiveItem("/orders/PO-1", { title: "Orders", href: "/orders" })).toBe(true);
   });
+
+  it("opens Settings on its first tab (no redirect) and lights it on every tab", () => {
+    const settings = MANAGEMENT_NAV.flatMap((section) => section.items).find((item) => item.title === "Settings")!;
+    expect(settings.href).toBe("/settings/suppliers");
+    for (const path of ["/settings", "/settings/suppliers", "/settings/teams", "/settings/items"]) expect(isActiveItem(path, settings), path).toBe(true);
+    for (const path of ["/settingsx", "/suppliers", "/users"]) expect(isActiveItem(path, settings), path).toBe(false);
+  });
 });
