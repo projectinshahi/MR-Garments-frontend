@@ -97,8 +97,8 @@ export function NewOrderScreen({ data: { options, today } }: { data: NewOrderDat
         ? `Order ${created.order.po} placed. Supplier balance ${balanceText(ledger.balanceAfter, ledger.currency)}: it changes as goods are received.`
         : `Order ${created.order.po} placed`,
     );
+    // The order page's data is dynamic (stale time 0), so the push loads it fresh; a refresh after it rendered it twice.
     router.push(orderHref(created.order.po));
-    router.refresh();
   }
 
   const lineErrors = lineRows.fields.flatMap((_, i) => {

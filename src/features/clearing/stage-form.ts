@@ -73,8 +73,10 @@ export function useStageSave(path: string, fields: readonly string[], saved: { d
     }
     setErrors({});
     notifySuccess(complete ? saved.complete : saved.draft);
+    // The list's data is dynamic (stale time 0), so the push loads it fresh (a refresh after it rendered it twice); a
+    // draft stays on this page, which the refresh reloads.
     if (complete) router.push(doneHref);
-    router.refresh();
+    else router.refresh();
     setSaving(false);
     return "saved";
   }

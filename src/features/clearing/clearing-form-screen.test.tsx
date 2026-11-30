@@ -104,6 +104,8 @@ describe("ClearingFormScreen", () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith("/clearing"));
     expect(put).toHaveBeenLastCalledWith("/clearings/c1", expect.objectContaining({ clearedOn: "2026-10-01", complete: true }));
     expect(success).toHaveBeenLastCalledWith("Container cleared and handed to transport");
+    // The push loads the list fresh; no second render of it (only the draft's refresh above).
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 
   it("pressing Enter in a field saves a draft, never the final action", async () => {

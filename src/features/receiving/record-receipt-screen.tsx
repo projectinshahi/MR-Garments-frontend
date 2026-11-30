@@ -117,8 +117,8 @@ export function RecordReceiptScreen({ data }: { data: RecordReceiptData }) {
     notifySuccess(RECEIPT_SAVED);
     // The page stays mounted (Activity): start the next visit from an empty form.
     reset(defaults);
+    // The list's data is dynamic (stale time 0), so the push loads it fresh; a refresh after it rendered it twice.
     router.push("/receiving");
-    router.refresh();
   }
   const onSubmit = handleSubmit((values) => send(values));
 

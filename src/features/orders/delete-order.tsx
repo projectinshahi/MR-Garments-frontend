@@ -35,8 +35,9 @@ export function DeleteOrderButton({ po, supplier, inList = false }: { po: string
   function done(message: string) {
     setStep(null);
     notifySuccess(message);
-    if (!inList) router.replace("/orders");
-    router.refresh();
+    // The list's data is dynamic (stale time 0), so going there loads it fresh (a refresh after it rendered it twice).
+    if (inList) router.refresh();
+    else router.replace("/orders");
   }
   async function remove() {
     try {

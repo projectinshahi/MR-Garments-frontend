@@ -35,7 +35,7 @@ describe("Delete order", () => {
     expect(remove).not.toHaveBeenCalled();
   });
 
-  it("a double-click sends one DELETE; 204 toasts, leaves for the list and refreshes", async () => {
+  it("a double-click sends one DELETE; 204 toasts and leaves for the list (loaded fresh, no extra refresh)", async () => {
     let finish: () => void = () => {};
     remove.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
     const { user, confirm } = await ask();
@@ -44,9 +44,9 @@ describe("Delete order", () => {
     expect(remove).toHaveBeenCalledWith("/orders/PO-2051");
     expect(confirm).toHaveTextContent("Deleting…");
     finish();
-    await waitFor(() => expect(router.refresh).toHaveBeenCalledOnce());
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/orders"));
     expect(toast.success).toHaveBeenCalledWith("Order deleted");
-    expect(router.replace).toHaveBeenCalledWith("/orders");
+    expect(router.refresh).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
   });
 
@@ -71,7 +71,7 @@ describe("Delete order", () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Something went wrong.", { description: "Please try again." }));
     expect(dialog).toBeVisible();
     await user.click(confirm);
-    await waitFor(() => expect(router.refresh).toHaveBeenCalledOnce());
+    await waitFor(() => expect(router.replace).toHaveBeenCalledOnce());
     expect(remove).toHaveBeenCalledTimes(2);
     expect(toast.success).toHaveBeenCalledWith("Order deleted");
   });

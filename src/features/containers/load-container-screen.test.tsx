@@ -69,7 +69,8 @@ describe("LoadContainerScreen", () => {
       lines: [{ orderLineId: "l2", bundles: 40, quantity: 4000 }],
     });
     expect(success).toHaveBeenCalledWith("Container saved");
-    expect(refresh).toHaveBeenCalled();
+    // The push loads the list fresh: no refresh to render it twice.
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("shows a 409 under the container number and stays", async () => {

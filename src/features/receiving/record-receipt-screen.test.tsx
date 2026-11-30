@@ -190,7 +190,8 @@ describe("RecordReceiptScreen", () => {
       ],
     });
     expect(success).toHaveBeenCalledWith("Receipt saved");
-    expect(refresh).toHaveBeenCalled();
+    // The push loads the list fresh: no refresh to render it twice.
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   // Owner rule of 2026-11-23, 6: a receipt that re-settles a final landed cost needs a Management approval and reason.

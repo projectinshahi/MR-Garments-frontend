@@ -90,8 +90,8 @@ export function LoadContainerScreen({ agents, lines: loadable, today }: LoadCont
     notifySuccess(CONTAINER_SAVED);
     // The page stays mounted (Activity), so the next visit starts from an empty form.
     reset();
+    // The list's data is dynamic (stale time 0), so the push loads it fresh; a refresh after it rendered it twice.
     router.push("/containers");
-    router.refresh();
   });
 
   return (

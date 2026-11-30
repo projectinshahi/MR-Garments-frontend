@@ -93,7 +93,7 @@ describe("NewOrderScreen", () => {
 
     await ui.user.click(ui.place);
 
-    await waitFor(() => expect(router.refresh).toHaveBeenCalledOnce());
+    await waitFor(() => expect(router.push).toHaveBeenCalledOnce());
     expect(post).toHaveBeenCalledWith("/orders", {
       po: "PO-2050",
       supplierId: "s-foshan",
@@ -109,7 +109,8 @@ describe("NewOrderScreen", () => {
     });
     expect(toast.success).toHaveBeenCalledWith("Order PO-2050 placed. Supplier balance Available with supplier ¥10,000.00: it changes as goods are received.");
     expect(router.push).toHaveBeenCalledWith("/orders/PO-2050");
-    expect(router.push.mock.invocationCallOrder[0]).toBeLessThan(router.refresh.mock.invocationCallOrder[0]!);
+    // The push loads the new order's page fresh: no refresh to render it twice.
+    expect(router.refresh).not.toHaveBeenCalled();
     // The route stays mounted, so the next visit must not show this order again.
     expect(ui.field("Supplier")).toHaveValue("");
     expect(ui.field("Delivery date")).toHaveValue("");
