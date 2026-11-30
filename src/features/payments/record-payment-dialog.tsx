@@ -220,6 +220,7 @@ function SupplierPaymentForm({
                 options={supplierOptions}
                 search={searchSuppliers}
                 invalid={!!errors.supplierId}
+                required
                 placeholder="Select supplier"
                 searchLabel="Search suppliers"
                 searchPlaceholder="Search supplier"

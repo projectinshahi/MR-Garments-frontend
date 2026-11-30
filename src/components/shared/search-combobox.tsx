@@ -26,6 +26,7 @@ export function SearchCombobox<T extends SearchOption>({
   unknownText,
   invalid = false,
   disabled = false,
+  required = false,
   placeholder,
   searchLabel,
   searchPlaceholder,
@@ -44,6 +45,8 @@ export function SearchCombobox<T extends SearchOption>({
   unknownText?: (value: string) => string;
   invalid?: boolean;
   disabled?: boolean;
+  /** Announced as required (the label's RequiredMark is aria-hidden). */
+  required?: boolean;
   placeholder: string;
   searchLabel: string;
   searchPlaceholder: string;
@@ -105,7 +108,14 @@ export function SearchCombobox<T extends SearchOption>({
           aria-controls={listId}
           aria-haspopup="listbox"
           aria-invalid={invalid || undefined}
+          aria-required={required || undefined}
           disabled={disabled}
+          // Like a native select: the arrow keys open it too (Enter and Space already do).
+          onKeyDown={(event) => {
+            if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+            event.preventDefault();
+            openChange(true);
+          }}
           className={cn(
             "relative flex h-[42px] w-full items-center rounded-lg border border-input bg-input-background pr-9 pl-3 text-left text-sm text-foreground outline-none focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring/25 disabled:opacity-50 aria-invalid:border-destructive",
             !value && "text-placeholder",

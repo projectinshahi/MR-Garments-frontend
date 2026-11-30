@@ -217,7 +217,16 @@ describe("RecordPaymentDialog (one supplier payment, no order)", () => {
     await form.user.keyboard("o{ArrowDown}{Enter}");
     // "o" matches Ningbo Knits, Boston Denim, Kochi Mills and Shantou Toys; one down is Boston Denim.
     expect(form.field("Supplier")).toHaveTextContent("Boston Denim");
+    expect(form.field("Supplier")).toHaveFocus();
+    expect(form.field("Supplier")).toHaveAttribute("aria-required", "true");
     expect(form.field("Currency")).toHaveValue("USD");
+
+    // ArrowDown opens it too, as on a native select; Escape closes without changing it.
+    await form.user.keyboard("{ArrowDown}");
+    expect(screen.getByLabelText("Suppliers")).toBeInTheDocument();
+    await form.user.keyboard("{Escape}");
+    expect(screen.queryByLabelText("Suppliers")).not.toBeInTheDocument();
+    expect(form.field("Supplier")).toHaveTextContent("Boston Denim");
   });
 
   it("from an order, the supplier is fixed", async () => {
