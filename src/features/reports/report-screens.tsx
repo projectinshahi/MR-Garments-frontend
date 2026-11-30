@@ -22,6 +22,7 @@ import type {
 } from "./data/queries";
 import { ReportDownload } from "./report-actions";
 import { type ReportFile, reportFile } from "./report-files";
+import { CardSubtitle, Footnote } from "./report-notes";
 import { LandedCostChart, LateOrdersTable, MonthTable, ReceivedTable, SupplierPaymentsTable } from "./report-widgets";
 
 // The six reports (33–38): breadcrumb "Reports / <title>" (back to the hub with the same filters), the filters in a
@@ -51,16 +52,6 @@ function ReportFrame({ title, page, file, period = true, children }: FrameProps)
       <PageContainer>{children}</PageContainer>
     </>
   );
-}
-
-/** Card subtitle under the title: 12.5 px muted (34, 36). */
-export function CardSubtitle({ children }: { children: React.ReactNode }) {
-  return <p className="text-[12.5px] leading-[21px] text-muted-foreground">{children}</p>;
-}
-
-/** Muted note under a card (34, 37). */
-export function Footnote({ children }: { children: React.ReactNode }) {
-  return <p className="text-[12.5px] leading-4 text-muted-foreground">{children}</p>;
 }
 
 /** 13.1 Order status (33_13.1_Order_status.jpeg). */

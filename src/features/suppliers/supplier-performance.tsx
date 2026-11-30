@@ -1,7 +1,7 @@
 import { KpiCard, KpiRow, SectionCard } from "@/components/shared/cards";
 import { EmptyState } from "@/components/shared/states";
 import { UrlSelect } from "@/features/reports/report-actions";
-import { CardSubtitle, Footnote } from "@/features/reports/report-screens";
+import { CardSubtitle, Footnote } from "@/features/reports/report-notes";
 import { formatNumber } from "@/lib/formatters";
 
 import type { SupplierInsightsData } from "./data/queries";

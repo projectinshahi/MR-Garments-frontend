@@ -11,7 +11,7 @@ import { dollarCostTotalText } from "../dollar-cost";
 import { OrderReportsFilters } from "../order-reports/order-reports-filters";
 import { orderReportsFilterLabel } from "../order-reports/params";
 import { ReportDownload } from "../report-actions";
-import { Footnote } from "../report-screens";
+import { Footnote } from "../report-notes";
 import type { SupplierOrdersPage } from "./queries";
 import { supplierOrdersFile } from "./supplier-orders-file";
 import { SupplierOrdersTable } from "./supplier-orders-table";

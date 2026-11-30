@@ -1,7 +1,7 @@
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
 import { KpiCard, KpiRow, SectionCard } from "@/components/shared/cards";
 import { StatusPill } from "@/components/shared/status-pill";
-import { Footnote } from "@/features/reports/report-screens";
+import { Footnote } from "@/features/reports/report-notes";
 import { DetailUrlProvider } from "@/features/reports/supplier-detail-tables";
 import { formatNumber } from "@/lib/formatters";
 

@@ -3,7 +3,7 @@ import { KpiCard, KpiRow, SectionCard } from "@/components/shared/cards";
 import { EmptyState } from "@/components/shared/states";
 import { dollarCostTotalText } from "@/features/reports/dollar-cost";
 import { STATUS_OPTIONS as ORDER_STATUS_OPTIONS } from "@/features/reports/order-reports/params";
-import { Footnote } from "@/features/reports/report-screens";
+import { Footnote } from "@/features/reports/report-notes";
 import { DetailUrlProvider } from "@/features/reports/supplier-detail-tables";
 import { DepositsArchive } from "@/features/supplier-ledger/deposits-archive";
 import { slug } from "@/features/supplier-ledger/ledger-files";

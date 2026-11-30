@@ -4,7 +4,7 @@ import { StatusPill } from "@/components/shared/status-pill";
 import { formatINR, formatMoneyList, formatNumber } from "@/lib/formatters";
 
 import { ReportDownload } from "../report-actions";
-import { Footnote } from "../report-screens";
+import { Footnote } from "../report-notes";
 import { OrderReportsFilters } from "./order-reports-filters";
 import { orderReportsFile } from "./order-reports-file";
 import { OrderReportsTable } from "./order-reports-table";

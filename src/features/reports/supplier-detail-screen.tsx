@@ -8,7 +8,7 @@ import { currencyTitle, formatDate, formatDateTime, formatINR, formatMoneyList, 
 import { filterLabel } from "./data/filters";
 import type { SupplierDetailPage, SupplierPaymentDetail } from "./data/queries";
 import { describeFilters } from "./report-files";
-import { CardSubtitle, Footnote } from "./report-screens";
+import { CardSubtitle, Footnote } from "./report-notes";
 import { SupplierDetailDownload } from "./supplier-detail-download";
 import {
   DetailUrlProvider,

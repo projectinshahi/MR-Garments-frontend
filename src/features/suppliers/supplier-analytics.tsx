@@ -1,6 +1,6 @@
 import { SectionCard } from "@/components/shared/cards";
 import { monthLabel } from "@/features/reports/report-logic";
-import { CardSubtitle, Footnote } from "@/features/reports/report-screens";
+import { CardSubtitle, Footnote } from "@/features/reports/report-notes";
 
 import type { SupplierInsightsData } from "./data/queries";
 import { MoneyCharts, ValueChart } from "./supplier-charts";
