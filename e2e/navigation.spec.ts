@@ -24,9 +24,11 @@ function watch(page: Page) {
   return problems;
 }
 
+/** The page is on screen: the URL, its h1, and no loading UI (a route's skeleton draws the h1 before the data). */
 async function expectOpened(page: Page, path: string) {
   await expect(page).toHaveURL((url) => url.pathname === path);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.locator("[aria-busy=true]").filter({ visible: true })).toHaveCount(0);
   await expect(page.getByText("This page failed to load.")).toHaveCount(0);
 }
 
@@ -170,23 +172,24 @@ async function slowNavigation(page: Page, path: string, ms = 1500) {
   return requests;
 }
 
-test("the mobile menu closes at once; a progress bar shows until the page is ready, after one navigation", async ({ page }) => {
+// Performance pass 3: Payments has a loading UI (its header and the page's shape), so it shows at once while the data
+// is on its way, and the page replaces it.
+test("the mobile menu closes at once; the next page's header and loading shape show until it is ready, after one navigation", async ({ page }) => {
   const problems = watch(settled(page));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/orders");
   await expect(page.getByRole("heading", { level: 1, name: "Orders" })).toBeVisible();
   const navigations = await slowNavigation(page, "/payments");
-  const bar = page.getByRole("progressbar", { name: "Loading page" });
+  const loading = page.getByRole("status", { name: "Loading Payments" });
 
   await page.getByRole("button", { name: "Open navigation" }).click();
   await page.getByRole("dialog").getByRole("link", { name: "Payments", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(bar).toBeVisible();
-  // The current page stays until the next one is ready.
-  await expect(page.getByRole("heading", { level: 1, name: "Orders" })).toBeVisible();
-
+  await expect(loading).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Payments" })).toBeVisible();
-  await expect(bar).toHaveCount(0);
+
+  await expect(page.getByRole("heading", { level: 2, name: "Payments by order" })).toBeVisible();
+  await expect(loading).toHaveCount(0);
   expect(navigations).toHaveLength(1);
   expect(problems).toEqual([]);
 });
