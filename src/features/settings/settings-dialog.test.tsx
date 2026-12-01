@@ -64,16 +64,24 @@ describe("useSettingsDialog", () => {
 
 describe("DialogLink", () => {
   it("opens the dialog in place on a plain click, and leaves a Ctrl or middle click to the browser (a new tab)", () => {
+    // Whether the link let the browser follow it; then stopped here, as jsdom can't load another document.
+    const followed: boolean[] = [];
+    const record = (event: Event) => {
+      followed.push(!event.defaultPrevented);
+      event.preventDefault();
+    };
+    window.addEventListener("click", record);
     render(<DialogLink href="/settings/teams?dialog=add">+ Add team</DialogLink>);
     const link = screen.getByRole("link", { name: "+ Add team" });
     expect(link).toHaveAttribute("href", "/settings/teams?dialog=add");
-    // fireEvent returns false when the click's default action (the navigation) was prevented.
-    expect(fireEvent.click(link)).toBe(false);
+    fireEvent.click(link);
     expect(replaceState).toHaveBeenCalledExactlyOnceWith(null, "", "/settings/teams?dialog=add");
     replaceState.mockClear();
-    expect(fireEvent.click(link, { ctrlKey: true })).toBe(true);
-    expect(fireEvent.click(link, { button: 1 })).toBe(true);
+    fireEvent.click(link, { ctrlKey: true });
+    fireEvent.click(link, { button: 1 });
     expect(replaceState).not.toHaveBeenCalled();
+    expect(followed).toEqual([false, true, true]);
+    window.removeEventListener("click", record);
   });
 });
 
