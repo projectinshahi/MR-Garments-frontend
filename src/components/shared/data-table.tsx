@@ -258,6 +258,19 @@ export function DataTable<TData, TValue>({
   );
 }
 
+/**
+ * The pager's slots (page indexes, and "…" for a gap): every page up to seven; beyond, the first, the last and the
+ * current page with its neighbours, always seven slots so the pager keeps its width while paging (641 orders drew 65
+ * buttons over five rows).
+ */
+export function pagerSlots(pageIndex: number, pageCount: number): (number | "gap-start" | "gap-end")[] {
+  if (pageCount <= 7) return Array.from({ length: pageCount }, (_, index) => index);
+  const last = pageCount - 1;
+  if (pageIndex <= 3) return [0, 1, 2, 3, 4, "gap-end", last];
+  if (pageIndex >= last - 3) return [0, "gap-start", last - 4, last - 3, last - 2, last - 1, last];
+  return [0, "gap-start", pageIndex - 1, pageIndex, pageIndex + 1, "gap-end", last];
+}
+
 function DataTablePager<TData>({ table, pagination }: { table: TanstackTable<TData>; pagination: DataTablePagination }) {
   const total = table.getRowCount();
   const { pageIndex, pageSize } = table.getState().pagination;
@@ -276,7 +289,8 @@ function DataTablePager<TData>({ table, pagination }: { table: TanstackTable<TDa
         Showing {from} to {to} of {total}
         {pagination.itemLabel ? ` ${pagination.itemLabel}` : ""}
       </p>
-      <div className="flex flex-wrap items-center gap-2">
+      {/* 6 px apart on a phone, so the seven slots and the arrows fit one row at 390 px. */}
+      <div className="flex flex-wrap items-center gap-2 max-sm:gap-1.5">
         {pagination.pageSizeOptions ? (
           // Suppliers reference: "Rows per page: 5" boxed at the far right, after the page buttons.
           <label className="order-last ml-2 flex h-[30px] items-center gap-1.5 rounded-md border bg-card px-2.5 text-[13px] text-muted-foreground">
@@ -301,18 +315,24 @@ function DataTablePager<TData>({ table, pagination }: { table: TanstackTable<TDa
         <button type="button" className={box} aria-label="Previous page" onClick={() => go(pageIndex - 1)} disabled={!table.getCanPreviousPage()}>
           ‹
         </button>
-        {Array.from({ length: pageCount }, (_, index) => (
-          <button
-            key={index}
-            type="button"
-            aria-label={`Page ${index + 1}`}
-            aria-current={index === pageIndex ? "page" : undefined}
-            onClick={() => go(index)}
-            className={cn(box, index === pageIndex && "border-primary bg-primary font-bold text-white")}
-          >
-            {index + 1}
-          </button>
-        ))}
+        {pagerSlots(pageIndex, pageCount).map((index) =>
+          typeof index === "string" ? (
+            <span key={index} aria-hidden className="w-4 text-center text-sm text-muted-foreground">
+              …
+            </span>
+          ) : (
+            <button
+              key={index}
+              type="button"
+              aria-label={`Page ${index + 1}`}
+              aria-current={index === pageIndex ? "page" : undefined}
+              onClick={() => go(index)}
+              className={cn(box, index === pageIndex && "border-primary bg-primary font-bold text-white")}
+            >
+              {index + 1}
+            </button>
+          ),
+        )}
         <button type="button" className={box} aria-label="Next page" onClick={() => go(pageIndex + 1)} disabled={!table.getCanNextPage()}>
           ›
         </button>

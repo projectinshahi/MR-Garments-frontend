@@ -3,7 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { DataTable } from "@/components/shared/data-table";
+import { DataTable, pagerSlots } from "@/components/shared/data-table";
 
 type Row = { id: string; name: string; qty: number };
 
@@ -42,9 +42,37 @@ describe("DataTable", () => {
     const onPageChange = vi.fn();
     render(<DataTable columns={columns} data={rows.slice(0, 2)} pagination={{ pageSize: 2, rowCount: 50, onPageChange }} />);
     expect(screen.getByText("Showing 1 to 2 of 50")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /^Page / })).toHaveLength(25);
+    // 25 pages: 1-5, a gap, 25.
+    expect(screen.getAllByRole("button", { name: /^Page / }).map((button) => button.textContent)).toEqual(["1", "2", "3", "4", "5", "25"]);
     await userEvent.click(screen.getByRole("button", { name: "Next page" }));
     expect(onPageChange).toHaveBeenCalledWith(1);
+  });
+
+  it("draws a compact pager: first, last, the current page and its neighbours, a gap mark for the rest", async () => {
+    const many = Array.from({ length: 641 }, (_, i) => ({ id: String(i), name: `Row ${i + 1}`, qty: i }));
+    render(<DataTable columns={columns} data={many} pagination={{ pageSize: 10, itemLabel: "orders" }} />);
+    const pages = () => screen.getAllByRole("button", { name: /^Page / }).map((button) => button.textContent);
+    expect(pages()).toEqual(["1", "2", "3", "4", "5", "65"]);
+    await userEvent.click(screen.getByRole("button", { name: "Page 5" }));
+    expect(pages()).toEqual(["1", "4", "5", "6", "65"]);
+    // The clicked button stays where it was, focused, so the keyboard keeps its place.
+    expect(screen.getByRole("button", { name: "Page 5" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Page 5" })).toHaveAttribute("aria-current", "page");
+    await userEvent.click(screen.getByRole("button", { name: "Page 65" }));
+    expect(pages()).toEqual(["1", "61", "62", "63", "64", "65"]);
+    expect(screen.getByText("Showing 641 to 641 of 641 orders")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
+  });
+
+  it.each([
+    [0, 5, [0, 1, 2, 3, 4]],
+    [0, 7, [0, 1, 2, 3, 4, 5, 6]],
+    [3, 8, [0, 1, 2, 3, 4, "gap-end", 7]],
+    [4, 8, [0, "gap-start", 3, 4, 5, 6, 7]],
+    [4, 9, [0, "gap-start", 3, 4, 5, "gap-end", 8]],
+    [63, 65, [0, "gap-start", 60, 61, 62, 63, 64]],
+  ] as const)("pagerSlots(%i, %i) keeps seven slots with the current page and its neighbours", (index, count, slots) => {
+    expect(pagerSlots(index, count)).toEqual(slots);
   });
 
   it("shows the caller's page (pageIndex), which only moves when the caller passes the next one", async () => {
