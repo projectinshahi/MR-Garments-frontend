@@ -1,4 +1,4 @@
-import { render, renderHook, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,6 +11,7 @@ import {
   ConfirmDialog,
   DeactivateConfirm,
   DELETE_TEXT,
+  DialogLink,
   editHref,
   SettingsDialog,
   SettingsDialogFooter,
@@ -58,6 +59,21 @@ describe("useSettingsDialog", () => {
     result.current.saved("Team added");
     expect(replaceState).toHaveBeenCalledWith(null, "", "/settings/teams");
     expect(nav.router.refresh).toHaveBeenCalledOnce();
+  });
+});
+
+describe("DialogLink", () => {
+  it("opens the dialog in place on a plain click, and leaves a Ctrl or middle click to the browser (a new tab)", () => {
+    render(<DialogLink href="/settings/teams?dialog=add">+ Add team</DialogLink>);
+    const link = screen.getByRole("link", { name: "+ Add team" });
+    expect(link).toHaveAttribute("href", "/settings/teams?dialog=add");
+    // fireEvent returns false when the click's default action (the navigation) was prevented.
+    expect(fireEvent.click(link)).toBe(false);
+    expect(replaceState).toHaveBeenCalledExactlyOnceWith(null, "", "/settings/teams?dialog=add");
+    replaceState.mockClear();
+    expect(fireEvent.click(link, { ctrlKey: true })).toBe(true);
+    expect(fireEvent.click(link, { button: 1 })).toBe(true);
+    expect(replaceState).not.toHaveBeenCalled();
   });
 });
 

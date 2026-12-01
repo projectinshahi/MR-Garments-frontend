@@ -10,7 +10,8 @@ import { rowActionClass } from "@/features/orders/delete-order";
 import type { CurrencyInfo, SupplierRow } from "@/lib/api/types";
 import { currencySymbol } from "@/lib/formatters";
 
-import { ADD_SUPPLIER_HREF, supplierDeletable, SupplierDialog } from "./add-supplier-dialog";
+import { ADD_SUPPLIER_HREF, loadSupplierForm, supplierDeletable, SupplierDialog } from "./add-supplier-dialog";
+import { DialogLink } from "./settings-dialog";
 import { actionClass, bold, contactSearch, right, SettingsList, type SettingsReport, textColumns } from "./settings-list";
 import { exchangeRateText, type SupplierDraft } from "./settings-logic";
 
@@ -59,9 +60,9 @@ export function SuppliersScreen({ suppliers, draft, currencies }: { suppliers: S
         footnote="Suppliers appear in the dropdown when a new order is created."
         action={
           <Button asChild size="header" className={actionClass}>
-            <Link href={ADD_SUPPLIER_HREF} replace scroll={false}>
+            <DialogLink href={ADD_SUPPLIER_HREF} preload={loadSupplierForm}>
               + Add supplier
-            </Link>
+            </DialogLink>
           </Button>
         }
       />

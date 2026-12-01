@@ -1,17 +1,16 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import Link from "next/link";
 import { Suspense } from "react";
 
 import { Button } from "@/components/ui/button";
 import type { TeamRow } from "@/lib/api/types";
 import { formatINR, formatNumber } from "@/lib/formatters";
 
-import { addHref } from "./settings-dialog";
+import { addHref, DialogLink } from "./settings-dialog";
 import { actionClass, bold, right, SettingsList, type SettingsReport, textColumns } from "./settings-list";
 import { averagePerPieceText } from "./settings-logic";
-import { TeamDialog, teamDeletable, TEAMS_PATH } from "./teams-dialog";
+import { loadTeamForm, TeamDialog, teamDeletable, TEAMS_PATH } from "./teams-dialog";
 
 const teamColumns: ColumnDef<TeamRow>[] = [
   { accessorKey: "name", header: "Team", meta: bold },
@@ -57,9 +56,9 @@ export function TeamsScreen({ rows }: { rows: TeamRow[] }) {
         footnote="Goods are split between these teams when they are received in the warehouse. Team names here are examples."
         action={
           <Button asChild size="header" className={actionClass}>
-            <Link href={addHref(TEAMS_PATH)} replace scroll={false}>
+            <DialogLink href={addHref(TEAMS_PATH)} preload={loadTeamForm}>
               + Add team
-            </Link>
+            </DialogLink>
           </Button>
         }
       />

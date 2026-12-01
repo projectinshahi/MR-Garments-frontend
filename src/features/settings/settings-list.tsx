@@ -1,7 +1,6 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
@@ -16,7 +15,7 @@ import { ReportDownload } from "@/features/reports/report-actions";
 import { type Cell, type Column, describeFilters } from "@/features/reports/report-files";
 import { todayInIndia } from "@/lib/today";
 
-import { type Deletable, DeleteSettingsRecord, editHref } from "./settings-dialog";
+import { type Deletable, DeleteSettingsRecord, DialogLink, editHref } from "./settings-dialog";
 import { filterRecords, type StatusFilter } from "./settings-logic";
 
 export const SETTINGS_TABS: RouteTab[] = [
@@ -72,15 +71,13 @@ function trailingColumns<T extends SettingsRecord>(path: string, deletable: (row
       cell: ({ row }) => (
         <span className="inline-flex items-center gap-3">
           {extraActions?.(row.original)}
-          <Link
+          <DialogLink
             href={editHref(path, row.original.id)}
-            replace
-            scroll={false}
             aria-label={`Edit ${row.original.name}`}
             className="inline-block rounded-sm font-bold text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             Edit
-          </Link>
+          </DialogLink>
           <DeleteSettingsRecord record={deletable(row.original)} variant="link" />
         </span>
       ),

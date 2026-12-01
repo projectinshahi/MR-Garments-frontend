@@ -1,7 +1,6 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import Link from "next/link";
 import { Suspense } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -9,7 +8,8 @@ import type { UnitRow } from "@/lib/api/types";
 
 import { addHref, orDash } from "./settings-dialog";
 import { actionClass, bold, SettingsList, type SettingsReport, textColumns } from "./settings-list";
-import { UnitDialog, unitDeletable, UNITS_PATH } from "./units-dialog";
+import { DialogLink } from "./settings-dialog";
+import { loadUnitForm, UnitDialog, unitDeletable, UNITS_PATH } from "./units-dialog";
 
 const unitColumns: ColumnDef<UnitRow>[] = [
   { accessorKey: "name", header: "Unit", meta: bold },
@@ -44,9 +44,9 @@ export function UnitsScreen({ rows }: { rows: UnitRow[] }) {
         footnote="Items are counted in these units. The symbol shows after quantities on orders, receipts and reports."
         action={
           <Button asChild size="header" className={actionClass}>
-            <Link href={addHref(UNITS_PATH)} replace scroll={false}>
+            <DialogLink href={addHref(UNITS_PATH)} preload={loadUnitForm}>
               + Add unit
-            </Link>
+            </DialogLink>
           </Button>
         }
       />

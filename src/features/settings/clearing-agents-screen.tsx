@@ -1,13 +1,13 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import Link from "next/link";
 import { Suspense } from "react";
 
 import { Button } from "@/components/ui/button";
 import type { ClearingAgentRow } from "@/lib/api/types";
 
-import { ADD_CLEARING_AGENT_HREF, CLEARING_AGENTS_PATH, ClearingAgentDialogs, clearingAgentDeletable } from "./clearing-agents-dialog";
+import { ADD_CLEARING_AGENT_HREF, CLEARING_AGENTS_PATH, ClearingAgentDialogs, clearingAgentDeletable, loadClearingAgentForm } from "./clearing-agents-dialog";
+import { DialogLink } from "./settings-dialog";
 import { actionClass, bold, contactSearch, right, SettingsList, type SettingsReport, textColumns } from "./settings-list";
 
 const clearingColumns: ColumnDef<ClearingAgentRow>[] = [
@@ -40,9 +40,9 @@ export function ClearingAgentsScreen({ rows }: { rows: ClearingAgentRow[] }) {
         footnote="Clearing agents do not log in. Staff enter their figures from the agent’s papers."
         action={
           <Button asChild size="header" className={actionClass}>
-            <Link href={ADD_CLEARING_AGENT_HREF} replace scroll={false}>
+            <DialogLink href={ADD_CLEARING_AGENT_HREF} preload={loadClearingAgentForm}>
               + Add clearing agent
-            </Link>
+            </DialogLink>
           </Button>
         }
       />

@@ -1,14 +1,13 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import Link from "next/link";
 import { Suspense } from "react";
 
 import { Button } from "@/components/ui/button";
 import type { ItemRow, UnitRow } from "@/lib/api/types";
 
-import { ItemDialog, itemDeletable, ITEMS_PATH } from "./items-dialog";
-import { addHref } from "./settings-dialog";
+import { ItemDialog, itemDeletable, ITEMS_PATH, loadItemForm } from "./items-dialog";
+import { addHref, DialogLink } from "./settings-dialog";
 import { actionClass, right, SettingsList, type SettingsReport, textColumns } from "./settings-list";
 import { itemPriceText } from "./settings-logic";
 
@@ -57,9 +56,9 @@ export function ItemsScreen({ rows, units }: { rows: ItemRow[]; units: UnitRow[]
         footnote="Items picked here appear on every new order, so names stay the same everywhere."
         action={
           <Button asChild size="header" className={actionClass}>
-            <Link href={addHref(ITEMS_PATH)} replace scroll={false}>
+            <DialogLink href={addHref(ITEMS_PATH)} preload={loadItemForm}>
               + Add item
-            </Link>
+            </DialogLink>
           </Button>
         }
       />

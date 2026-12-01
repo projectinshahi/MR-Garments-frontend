@@ -17,8 +17,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { ACTIONS_COLUMN_CLASS } from "@/features/order-detail/shared/delete-record";
 import { ReportDownload } from "@/features/reports/report-actions";
 import { describeFilters } from "@/features/reports/report-files";
-import { DEACTIVATE_NOTE, SupplierDialog } from "@/features/settings/add-supplier-dialog";
-import { addHref, editHref } from "@/features/settings/settings-dialog";
+import { DEACTIVATE_NOTE, loadSupplierForm, SupplierDialog } from "@/features/settings/add-supplier-dialog";
+import { addHref, DialogLink, editHref, openDialog } from "@/features/settings/settings-dialog";
 import { exchangeRateText, type StatusFilter, type SupplierDraft } from "@/features/settings/settings-logic";
 import { apiClient } from "@/lib/api/client";
 import type { CurrencyInfo, SupplierRow } from "@/lib/api/types";
@@ -196,9 +196,9 @@ export function SuppliersList({ suppliers, draft, currencies }: { suppliers: Sup
               <Eye />
               <LinkPending />
             </Link>
-            <Link href={editHref(PATH, supplier.id)} replace scroll={false} aria-label={`Edit ${supplier.name}`} title="Edit" className={iconAction}>
+            <DialogLink href={editHref(PATH, supplier.id)} aria-label={`Edit ${supplier.name}`} title="Edit" className={iconAction}>
               <Pencil />
-            </Link>
+            </DialogLink>
             <DropdownMenu>
               <DropdownMenuTrigger aria-label={`More actions for ${supplier.name}`} title="More" className={iconAction}>
                 <Ellipsis />
@@ -207,11 +207,8 @@ export function SuppliersList({ suppliers, draft, currencies }: { suppliers: Sup
                 <DropdownMenuItem asChild>
                   <Link href={viewHref(supplier)}>View supplier</Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href={editHref(PATH, supplier.id)} replace scroll={false}>
-                    Edit supplier
-                  </Link>
-                </DropdownMenuItem>
+                {/* Opens the dialog in place, with no server round trip, as the Edit icon does. */}
+                <DropdownMenuItem onSelect={() => openDialog(editHref(PATH, supplier.id))}>Edit supplier</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => (active ? setDeactivating(supplier) : setStatusOf(supplier, "Active"))} className={cn(active && "text-danger")}>
                   {active ? "Deactivate supplier" : "Activate supplier"}
                 </DropdownMenuItem>
@@ -254,10 +251,10 @@ export function SuppliersList({ suppliers, draft, currencies }: { suppliers: Sup
               }
             />
             <Button asChild size="header" className="px-[15px]">
-              <Link href={addHref(PATH)} replace scroll={false}>
+              <DialogLink href={addHref(PATH)} preload={loadSupplierForm}>
                 <Plus aria-hidden className="size-4" />
                 Add Supplier
-              </Link>
+              </DialogLink>
             </Button>
           </div>
         </div>

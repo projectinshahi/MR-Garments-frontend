@@ -1,14 +1,13 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import Link from "next/link";
 import { Suspense } from "react";
 
 import { Button } from "@/components/ui/button";
 import type { LocationRow } from "@/lib/api/types";
 
-import { OfficeDialog, officeDeletable, OFFICES_PATH } from "./offices-dialog";
-import { addHref } from "./settings-dialog";
+import { loadOfficeForm, OfficeDialog, officeDeletable, OFFICES_PATH } from "./offices-dialog";
+import { addHref, DialogLink } from "./settings-dialog";
 import { actionClass, bold, SettingsList, type SettingsReport, textColumns } from "./settings-list";
 
 const locationColumns: ColumnDef<LocationRow>[] = [
@@ -41,9 +40,9 @@ export function OfficesScreen({ rows }: { rows: LocationRow[] }) {
         footnote="Offices are used in Receiving (China). Warehouses are used when goods are received in India."
         action={
           <Button asChild size="header" className={actionClass}>
-            <Link href={addHref(OFFICES_PATH)} replace scroll={false}>
+            <DialogLink href={addHref(OFFICES_PATH)} preload={loadOfficeForm}>
               + Add office or warehouse
-            </Link>
+            </DialogLink>
           </Button>
         }
       />

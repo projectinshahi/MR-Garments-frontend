@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
 
 import { ConfirmDialog, dialogFooterButtonClass } from "@/components/shared/confirm-dialog";
+import { preloadOn } from "@/components/shared/lazy-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { RecordFacts } from "@/features/order-detail/shared/delete-record";
@@ -22,13 +24,44 @@ export const fieldClass = "gap-[5px]";
 export const labelClass = "gap-0.5 text-[12.5px] leading-[15px] font-bold text-label";
 export const footerButtonClass = dialogFooterButtonClass;
 
-// Links to these use `replace`, as `close` does: the dialog is never a history entry of its own, so one Back press
+// Links to these replace the URL, as `close` does: the dialog is never a history entry of its own, so one Back press
 // leaves the tab (a pushed dialog left a second copy of the tab behind, and Back seemed to do nothing).
 
 /** Opens the tab's add dialog: `?dialog=add` on the tab's own path. */
 export const addHref = (path: string) => `${path}?dialog=add`;
 /** Opens the tab's edit dialog for one row: `?dialog=edit&id=<id>`. */
 export const editHref = (path: string, id: string) => `${path}?dialog=edit&id=${encodeURIComponent(id)}`;
+
+/** Opens a dialog of the page it is on (addHref, editHref) with no server round trip: only the URL changes, as `close` does. */
+export const openDialog = (href: string) => window.history.replaceState(null, "", href);
+
+/**
+ * A link to addHref or editHref. A plain click opens the dialog at once (openDialog: Next keeps useSearchParams in sync
+ * with the URL, so nothing waits for the server); a middle, Ctrl or Cmd click still opens it in a new tab, where the
+ * full load reads ?dialog= as before. `preload`: the dialog form's loader, started on hover or focus.
+ */
+export function DialogLink({
+  href,
+  preload,
+  ...props
+}: Omit<React.ComponentProps<typeof Link>, "href" | "replace" | "scroll" | "prefetch" | "onClick"> & { href: string; preload?: () => unknown }) {
+  return (
+    <Link
+      {...props}
+      {...(preload ? preloadOn(preload) : {})}
+      href={href}
+      replace
+      scroll={false}
+      // A plain click never navigates, so there is nothing to prefetch.
+      prefetch={false}
+      onClick={(event) => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        openDialog(href);
+      }}
+    />
+  );
+}
 
 /**
  * Which dialog the URL opens on the tab at `path` (read with useSearchParams, so render inside <Suspense>).

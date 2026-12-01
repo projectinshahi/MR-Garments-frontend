@@ -1,14 +1,14 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import Link from "next/link";
 import { Suspense } from "react";
 
 import { Button } from "@/components/ui/button";
 import type { TransportCompanyRow } from "@/lib/api/types";
 
 import { actionClass, bold, contactSearch, right, SettingsList, type SettingsReport, textColumns } from "./settings-list";
-import { ADD_TRANSPORT_COMPANY_HREF, TRANSPORT_COMPANIES_PATH, TransportCompanyDialogs, transportCompanyDeletable } from "./transport-companies-dialog";
+import { DialogLink } from "./settings-dialog";
+import { ADD_TRANSPORT_COMPANY_HREF, loadTransportCompanyForm, TRANSPORT_COMPANIES_PATH, TransportCompanyDialogs, transportCompanyDeletable } from "./transport-companies-dialog";
 
 // As drawn in 43: the phone column is right-aligned and "Trips so far" left-aligned.
 const transportColumns: ColumnDef<TransportCompanyRow>[] = [
@@ -40,9 +40,9 @@ export function TransportCompaniesScreen({ rows }: { rows: TransportCompanyRow[]
         footnote="Transport companies do not log in."
         action={
           <Button asChild size="header" className={actionClass}>
-            <Link href={ADD_TRANSPORT_COMPANY_HREF} replace scroll={false}>
+            <DialogLink href={ADD_TRANSPORT_COMPANY_HREF} preload={loadTransportCompanyForm}>
               + Add transport company
-            </Link>
+            </DialogLink>
           </Button>
         }
       />
