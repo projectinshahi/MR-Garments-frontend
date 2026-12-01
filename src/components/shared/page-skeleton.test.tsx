@@ -18,6 +18,12 @@ describe("PageSkeleton", () => {
     // The grey shapes fade in after 150 ms (opacity only), so a quick navigation shows no flash; the title does not wait.
     expect(body).toHaveClass("delay-150", "fade-in-0", "fill-mode-backwards");
     expect(screen.getByRole("heading", { level: 1 }).closest("[class*='delay-150']")).toBeNull();
+    // One pulsing layer for the whole body (none per shape), still with reduced motion respected.
+    const pulsing = document.querySelectorAll(".animate-pulse");
+    expect(pulsing).toHaveLength(1);
+    expect(pulsing[0]).toHaveClass("motion-reduce:animate-none");
+    expect(body.querySelectorAll("[data-slot=skeleton]").length).toBeGreaterThan(10);
+    expect([...body.querySelectorAll("[data-slot=skeleton]")].every((shape) => shape.classList.contains("animate-none"))).toBe(true);
   });
 
   it("draws a table at its row height: the header band, each row and the pager", () => {

@@ -8,6 +8,11 @@ import { cn } from "@/lib/utils";
 // React keeps a shown fallback for at least 300 ms (the reason AppShell once dropped route loading UIs), so the grey
 // only fades in after 150 ms: a quick navigation shows the new header over a calm, nearly empty body, a slow one (a
 // phone, far from the server) the page's shape.
+// Only the slow routes have one (final adjustments, 2026-12-01): those whose server time on the production-size copy,
+// production latency model, is 550 ms or more (dashboard, orders lists, order page, payments, a supplier's history and
+// ledger, reports hub, order reports, receiving, warehouse, landed cost). Faster routes keep the page on screen with the
+// navigation progress bar until the next one is ready (docs/perf-site/PHASE-2-REPORT.md).
+// The grey shapes are static; the busy body pulses as one layer (one composited animation, not one per shape).
 const REVEAL = "animate-in fade-in-0 fill-mode-backwards delay-150 duration-300 ease-in";
 
 type PageSkeletonProps = {
@@ -39,7 +44,7 @@ export function PageSkeleton({ title, parent, actions, tabs, label, children }: 
 export function SkeletonBody({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div role="status" aria-busy="true" aria-label={label} className={cn("flex flex-1 flex-col", REVEAL)}>
-      {children}
+      <div className="flex flex-1 flex-col animate-pulse motion-reduce:animate-none">{children}</div>
     </div>
   );
 }
@@ -70,7 +75,7 @@ export function NeutralPageSkeleton() {
 
 /** A grey block of a measured size (px): a header control, a filter, a chart. */
 export function Bar({ width, height = 40, className }: { width?: number; height?: number; className?: string }) {
-  return <Skeleton className={cn("shrink-0 rounded-lg motion-reduce:animate-none", className)} style={{ width, height }} />;
+  return <Skeleton className={cn("shrink-0 rounded-lg animate-none", className)} style={{ width, height }} />;
 }
 
 /** The header's Download report button: an icon on a phone. */
@@ -93,7 +98,7 @@ export function TitleSkeleton() {
   return (
     <>
       <span className="sr-only">Loading…</span>
-      <Skeleton aria-hidden className={cn("inline-block h-5 w-48 align-middle motion-reduce:animate-none", REVEAL)} />
+      <Skeleton aria-hidden className={cn("inline-block h-5 w-48 align-middle", REVEAL)} />
     </>
   );
 }
@@ -148,7 +153,7 @@ export function Table({ rows, row = 53, head = 39, foot = false, pager = false, 
       {Array.from({ length: rows }, (_, index) => (
         <div key={index} className="flex items-center gap-[4%] border-b border-border-subtle px-5" style={{ height: row }}>
           {CELLS.map((width, cell) => (
-            <Skeleton key={cell} className={cn("h-3.5 motion-reduce:animate-none", width, cell > 2 && "max-sm:hidden")} />
+            <Skeleton key={cell} className={cn("h-3.5 animate-none", width, cell > 2 && "max-sm:hidden")} />
           ))}
         </div>
       ))}
