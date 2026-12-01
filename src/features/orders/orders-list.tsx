@@ -146,6 +146,16 @@ export function OrdersList({ orders, counts, supplierNames, canEdit, canDelete }
     chip,
   };
   const rows = filterOrders(orders, filters);
+  // The table's page. A filter change, or new orders from the server, goes back to page 1 as before, but without
+  // remounting the table (a remount rebuilt every row on each keystroke).
+  const [page, setPage] = useState(0);
+  const shown = { filters: JSON.stringify(filters), orders };
+  const [seen, setSeen] = useState(shown);
+  if (seen.filters !== shown.filters || seen.orders !== orders) {
+    setSeen(shown);
+    setPage(0);
+  }
+  const pageIndex = Math.min(page, Math.max(0, Math.ceil(rows.length / PAGE_SIZE) - 1));
   // Phase 2 §6: the download holds these rows (every match, not the table's page), built when a format is chosen.
   const file = async () =>
     ordersFile(
@@ -186,8 +196,6 @@ export function OrdersList({ orders, counts, supplierNames, canEdit, canDelete }
           />
         </div>
         <DataTable
-          // Remount on a filter change so the pager returns to page 1.
-          key={JSON.stringify(filters)}
           columns={tableColumns}
           data={rows}
           getRowId={(order) => order.po}
@@ -196,7 +204,7 @@ export function OrdersList({ orders, counts, supplierNames, canEdit, canDelete }
           header="tall"
           onRowClick={(order) => navigate(orderHref(order.po))}
           emptyState={orders.length === 0 ? "No orders yet." : "No orders match these filters."}
-          pagination={{ pageSize: PAGE_SIZE, itemLabel: "orders" }}
+          pagination={{ pageSize: PAGE_SIZE, itemLabel: "orders", pageIndex, onPageChange: setPage }}
         />
       </div>
     </OrdersFrame>

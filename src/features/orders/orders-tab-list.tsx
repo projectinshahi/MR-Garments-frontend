@@ -151,6 +151,16 @@ function TabList({ spec, orders, supplierNames, canEdit, frame = "orders" }: { s
   const filters: TabFilters = { query, supplier: supplier === ALL ? null : supplier, from, to };
   const members = spec.members(orders);
   const rows = filterTabOrders(members, filters, spec.dateOf);
+  // The table's page. A filter change, or new orders from the server, goes back to page 1 as before, but without
+  // remounting the table (a remount rebuilt every row on each keystroke).
+  const [page, setPage] = useState(0);
+  const shown = { filters: JSON.stringify(filters), orders };
+  const [seen, setSeen] = useState(shown);
+  if (seen.filters !== shown.filters || seen.orders !== orders) {
+    setSeen(shown);
+    setPage(0);
+  }
+  const pageIndex = Math.min(page, Math.max(0, Math.ceil(rows.length / PAGE_SIZE) - 1));
   const file = async () =>
     spec.file(
       rows,
@@ -173,8 +183,6 @@ function TabList({ spec, orders, supplierNames, canEdit, frame = "orders" }: { s
         <DateRange label={spec.dateLabel} from={from} to={to} onFrom={setFrom} onTo={setTo} />
       </div>
       <DataTable
-        // Remount on a filter change so the pager returns to page 1.
-        key={JSON.stringify(filters)}
         columns={spec.columns}
         data={rows}
         getRowId={(order) => order.po}
@@ -183,7 +191,7 @@ function TabList({ spec, orders, supplierNames, canEdit, frame = "orders" }: { s
         header="tall"
         onRowClick={(order) => navigate(orderHref(order.po))}
         emptyState={orders.length === 0 ? "No orders yet." : members.length === 0 ? spec.empty : "No orders match these filters."}
-        pagination={{ pageSize: PAGE_SIZE, itemLabel: "orders" }}
+        pagination={{ pageSize: PAGE_SIZE, itemLabel: "orders", pageIndex, onPageChange: setPage }}
       />
     </div>
   );
