@@ -4,8 +4,8 @@ import { useLinkStatus } from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useSyncExternalStore, useTransition } from "react";
 
-// Client navigations keep the current page until the next one is ready (AppShell), so this bar is the sign that one is
-// on its way. It reads React's own pending state (a Link's useLinkStatus, or a transition around router.push), never
+// A client navigation to a route with no loading UI keeps the current page until the next one is ready (AppShell), so
+// this bar is the sign that one is on its way (the main routes show their loading.tsx at once instead). It reads React's own pending state (a Link's useLinkStatus, or a transition around router.push), never
 // the URL, so it can't stay up after a navigation that ends where it started (a redirect back to the same page).
 
 let pending = 0;

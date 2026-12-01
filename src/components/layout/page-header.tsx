@@ -4,8 +4,9 @@ import { LinkPending } from "@/components/layout/navigation-progress";
 import { cn } from "@/lib/utils";
 
 type PageHeaderProps = {
-  /** The page's only h1. With `parent`, renders as the breadcrumb's current item ("Orders / PO-2028"). */
-  title: string;
+  /** The page's only h1. With `parent`, renders as the breadcrumb's current item ("Orders / PO-2028"). A loading UI
+   * may pass a ParamTitle or a TitleSkeleton (components/shared/page-skeleton.tsx). */
+  title: React.ReactNode;
   /** Breadcrumb parent shown before the title in muted text. */
   parent?: { label: string; href: string };
   /** Inline content right after the title, such as a "Management only" pill. */
