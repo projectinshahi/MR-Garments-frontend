@@ -5,7 +5,7 @@ import type { ReceiptListItem, ReceiptOptions } from "@/lib/api/types";
 import { getMe } from "@/lib/session";
 import { todayInIndia } from "@/lib/today";
 
-import { receivingKpis, toReceiptRow, uniqueSorted } from "../receiving-logic";
+import { type DeliveryReceipt, receivingKpis, toReceiptRow, uniqueSorted } from "../receiving-logic";
 
 // Receiving (China) reads REC-1 and REC-2 (docs/live-screens-contracts.md). These calls read the session cookie, so
 // the pages render inside the (app) loading.tsx Suspense boundary; failures throw to error.tsx.
@@ -98,7 +98,24 @@ export async function getRecordReceipt() {
   lists.catch(() => {});
   const me = await getMe();
   if (!me || !hasAccess(me, "receiving", "Enter")) return null;
-  const [options, receipts] = await lists;
+  const [options, all] = await lists;
+  // The page gets only what the deliveries panel shows (deliveryEvents): the receipts of the orders it can choose, each
+  // with the fields the panel prints, not every receipt with its lines, notes and containers.
+  const choosable = new Set(options.orders.map((order) => order.orderId));
+  const receipts: DeliveryReceipt[] = all
+    .filter((r) => choosable.has(r.orderId))
+    .map(({ orderId, receivedOn, office, item, unit, ordered, thisReceipt, totalSoFar, bundles, receivedBy }) => ({
+      orderId,
+      receivedOn,
+      office,
+      item,
+      unit,
+      ordered,
+      thisReceipt,
+      totalSoFar,
+      bundles,
+      receivedBy,
+    }));
   // canApprove: Management (payments Full) may approve a receipt that changes a final landed cost (REC-3 409).
   return { options, receipts, receivedBy: me.name, today: todayInIndia(), canApprove: hasAccess(me, "payments", "Full") };
 }

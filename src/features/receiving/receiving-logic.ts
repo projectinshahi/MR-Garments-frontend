@@ -59,8 +59,8 @@ export function toReceiptRow(r: ReceiptListItem): ReceiptRow {
 }
 
 /** Each order's latest receipt: totalSoFar only grows, so the highest one. */
-function latestPerOrder(items: ReceiptListItem[]) {
-  const latest = new Map<string, ReceiptListItem>();
+function latestPerOrder<T extends Pick<ReceiptListItem, "orderId" | "totalSoFar">>(items: T[]) {
+  const latest = new Map<string, T>();
   for (const r of items) {
     const seen = latest.get(r.orderId);
     if (!seen || r.totalSoFar > seen.totalSoFar) latest.set(r.orderId, r);
@@ -111,8 +111,14 @@ export function paymentEffect(order: { value: number }, lines: ReceiptLine[]) {
   return { valueBefore: order.value, additions, added, valueAfter: (cents(order.value) + cents(added)) / 100 };
 }
 
+/** The REC-1 fields the deliveries panel prints (Record receipt gets only these). */
+export type DeliveryReceipt = Pick<
+  ReceiptListItem,
+  "orderId" | "receivedOn" | "office" | "item" | "unit" | "ordered" | "thisReceipt" | "totalSoFar" | "bundles" | "receivedBy"
+>;
+
 /** Deliveries panel: the order's earlier receipts (REC-1, oldest first) and the total so far. Main-line figures. */
-export function deliveryEvents(items: ReceiptListItem[], orderId: string) {
+export function deliveryEvents(items: DeliveryReceipt[], orderId: string) {
   const receipts = items.filter((r) => r.orderId === orderId).reverse();
   const latest = latestPerOrder(receipts)[0];
   if (!latest) return [];

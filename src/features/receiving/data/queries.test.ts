@@ -90,10 +90,16 @@ describe("getReceivingList", () => {
 });
 
 describe("getRecordReceipt", () => {
-  it("returns the REC-2 choices, REC-1 receipts and the signed-in user", async () => {
-    answer({ "/receipts": [row], "/receipts/options": options });
+  it("returns the REC-2 choices, the signed-in user and only what the deliveries panel shows of REC-1", async () => {
+    const choosable: ReceiptOptions = { ...options, orders: [{ orderId: "o35" } as ReceiptOptions["orders"][number]] };
+    const full = { ...row, lines: [{ item: "Men's jackets", unit: "pcs" as const, quantity: 1200 }], deliveryNote: "DN-1", shortRemark: "", containers: [] };
+    // o40 is past receiving (not a choice), so its receipts can't show.
+    answer({ "/receipts": [full, { ...row, id: "r2", orderId: "o40" }], "/receipts/options": choosable });
     const data = await getRecordReceipt();
-    expect(data).toMatchObject({ options, receipts: [row], receivedBy: "Chen Yu" });
+    expect(data).toMatchObject({ options: choosable, receivedBy: "Chen Yu" });
+    expect(data?.receipts).toEqual([
+      { orderId: "o35", receivedOn: "2026-10-24", office: "Guangzhou office", item: "Men's jackets", unit: "pcs", ordered: 1200, thisReceipt: 1200, totalSoFar: 1200, bundles: 24, receivedBy: "Chen Yu" },
+    ]);
     expect(data?.today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
