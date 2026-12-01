@@ -93,8 +93,9 @@ export function SupplierDetailUrlProvider({
   children: React.ReactNode;
 }) {
   const url = useSearchParams().toString();
-  // Activity keeps a visited page mounted (hidden) while the URL is another page's: only this page's URL counts.
-  const here = usePathname() === base;
+  // Activity keeps a visited page mounted (hidden) while the URL is another page's: only this page's URL counts. Any
+  // case: a typed or pasted address may spell the supplier's id in capitals (base uses the stored lower-case id).
+  const here = usePathname().toLowerCase() === base.toLowerCase();
   const [loaded, setLoaded] = useState<{ search: string; query: string; lists: Lists | null } | null>(null);
   const fromServer = loaded?.search === search ? loaded : null;
   const query = here ? url : (fromServer?.query ?? search);
@@ -108,14 +109,17 @@ export function SupplierDetailUrlProvider({
       .get<SupplierPaymentDetail>(`/reports/payments-per-supplier/${encodeURIComponent(supplierId)}${detailQuery(new URLSearchParams(query))}`)
       .then(({ payments, orders, lines }) => save({ payments, orders, lines }))
       .catch((error: unknown) => {
-        // The lists stay as they were (the last ones loaded, else the server's).
-        save(fromServer?.lists ?? null);
-        if (current) handleApiError(error);
+        if (!current) return;
+        handleApiError(error);
+        // The lists stay as they were (the last ones loaded, else the server's), and so does the address bar: back to
+        // that query, so the URL, the controls and the table agree again (a later click retries the same page).
+        const last = fromServer?.query ?? search;
+        window.history.replaceState(null, "", last ? `${base}?${last}` : base);
       });
     return () => {
       current = false;
     };
-  }, [loading, query, search, supplierId, fromServer?.lists]);
+  }, [loading, query, search, supplierId, base, fromServer?.query]);
   // Built on the address bar, not the last render: a second change made before the first has redrawn builds on it.
   const update = (changes: Record<string, string | null>) => {
     const next = withParams(window.location.search.slice(1), changes);

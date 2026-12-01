@@ -447,6 +447,16 @@ describe("Supplier detail (RPT-5D) lists loaded in the browser", () => {
     await act(async () => {});
     expect(get).toHaveBeenCalledOnce();
     expect(screen.getByText("PO-2061")).toBeInTheDocument();
+    // The address bar goes back to the query on screen, so the URL and the pager agree with the table.
+    expect(window.location.search).toBe("?period=2026-10");
+  });
+
+  it("an address with the supplier's id in capitals still loads its pages (the path is compared in any case)", async () => {
+    get.mockResolvedValueOnce(detail([order("PO-2071")], 2));
+    window.history.replaceState(null, "", `${BASE.replace(FOSHAN, FOSHAN.toUpperCase())}?period=2026-10&ordersPage=2`);
+    render(ui("period=2026-10"));
+    expect(await screen.findByText("PO-2071")).toBeInTheDocument();
+    expect(get).toHaveBeenCalledOnce();
   });
 
   it("a filter builds on the address bar (a second change before a redraw keeps the first) and goes back to page 1", async () => {

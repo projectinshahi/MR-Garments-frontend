@@ -69,6 +69,36 @@ describe("lazyComponent", () => {
     container.remove();
     actEnvironment.IS_REACT_ACT_ENVIRONMENT = true;
   });
+
+  it("says so in place when the code can't load, and Try again loads it once more", async () => {
+    // Fails until the connection is back (React itself retries a failed render once, which loads again).
+    let online = false;
+    const importer = vi.fn(() => (online ? Promise.resolve(Hello) : Promise.reject(new Error("ChunkLoadError"))));
+    const [Lazy] = lazyComponent(importer, <p>Loading</p>);
+    vi.spyOn(console, "error").mockImplementation(() => {}); // React logs the caught error
+    const actEnvironment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    actEnvironment.IS_REACT_ACT_ENVIRONMENT = false;
+    const container = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(container);
+    root.render(
+      <section>
+        <h2>Record payment</h2>
+        <Lazy name="Suresh" />
+      </section>,
+    );
+    // The error stays inside the dialog body: the rest (title, Close) is still there.
+    await waitFor(() => expect(container).toHaveTextContent("This form could not be opened"));
+    expect(container).toHaveTextContent("Record payment");
+    const failures = importer.mock.calls.length;
+    online = true;
+    container.querySelector<HTMLButtonElement>("button")!.click(); // Try again
+    await waitFor(() => expect(container).toHaveTextContent("Hello Suresh"));
+    expect(importer).toHaveBeenCalledTimes(failures + 1);
+    root.unmount();
+    container.remove();
+    actEnvironment.IS_REACT_ACT_ENVIRONMENT = true;
+    vi.mocked(console.error).mockRestore();
+  });
 });
 
 describe("DialogBodyLoading", () => {

@@ -1,7 +1,8 @@
 "use client";
 
-import { Suspense, use, useEffect, useRef } from "react";
+import { Component, Suspense, use, useEffect, useRef } from "react";
 
+import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 
 // Dialog bodies loaded on demand: their forms bring zod and react-hook-form, which the page itself doesn't need. The
@@ -35,12 +36,42 @@ export function lazyComponent<P extends object>(importer: () => Promise<React.Co
   }
   function LazyComponent(props: P) {
     return (
-      <Suspense fallback={fallback}>
-        <Code {...props} />
-      </Suspense>
+      <LoadBoundary>
+        <Suspense fallback={fallback}>
+          <Code {...props} />
+        </Suspense>
+      </LoadBoundary>
     );
   }
   return [LazyComponent, load] as const;
+}
+
+/**
+ * The body's code could not load (no connection, or a new release replaced the file before it was fetched): say so
+ * inside the dialog, which stays usable to close, instead of the error reaching the page's error screen. Try again
+ * loads it once more; Reload page fetches the current release.
+ */
+class LoadBoundary extends Component<{ children: React.ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div role="alert" className="flex min-h-40 flex-col items-center justify-center gap-3 text-center text-sm text-muted-foreground">
+        <p>This form could not be opened. Check the connection and try again.</p>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Button type="button" variant="outline" size="sm" onClick={() => this.setState({ failed: false })}>
+            Try again
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => window.location.reload()}>
+            Reload page
+          </Button>
+        </div>
+      </div>
+    );
+  }
 }
 
 // A failed preload is not an error: opening the dialog loads it again, and shows the failure then.
