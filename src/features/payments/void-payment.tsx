@@ -1,10 +1,9 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
-import { DialogBodyLoading, preloadOn, usePreloadWhenIdle } from "@/components/shared/lazy-dialog";
+import { lazyComponent, preloadOn, usePreloadWhenIdle } from "@/components/shared/lazy-dialog";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { rowActionClass } from "@/features/orders/delete-order";
 import type { PaymentRow } from "@/lib/api/ledger-types";
@@ -14,8 +13,7 @@ import { cn } from "@/lib/utils";
 import { HELD_MESSAGE } from "./money";
 
 // The form loads on demand with Record payment's (payment-forms.tsx): when the browser is idle, or on hover or focus of Void.
-const loadForms = () => import("./payment-forms");
-const VoidPaymentForm = dynamic(() => loadForms().then((m) => m.VoidPaymentForm), { loading: DialogBodyLoading });
+const [VoidPaymentForm, loadForms] = lazyComponent(() => import("./payment-forms").then((m) => m.VoidPaymentForm));
 
 // PAY-3 after the unified ledger: a payment is never deleted, only voided with a reason (payments Full). The row stays,
 // marked voided, and leaves every total; a posted supplier payment also gets a void entry on its account, whose balance

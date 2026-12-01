@@ -1,10 +1,9 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
-import { preloadOn, usePreloadWhenIdle } from "@/components/shared/lazy-dialog";
+import { lazyComponent, preloadOn, usePreloadWhenIdle } from "@/components/shared/lazy-dialog";
 import { orderHref } from "@/components/shared/po-link";
 import { Button } from "@/components/ui/button";
 import { DeleteOrderButton } from "@/features/orders/delete-order";
@@ -14,8 +13,7 @@ import { decodePath } from "@/lib/utils";
 // The Edit order dialog (zod, react-hook-form and the order form's rules) loads on demand: when the browser is idle,
 // on hover or focus of Edit order, or on arrival with ?edit=1. It mounts on the first opening and stays, so it closes
 // with its fade-out; it focuses itself, not a field, so mounting later changes no focus.
-const loadEditOrder = () => import("@/features/orders/edit-order-dialog");
-const EditOrderDialog = dynamic(() => loadEditOrder().then((m) => m.EditOrderDialog), { loading: () => null });
+const [EditOrderDialog, loadEditOrder] = lazyComponent(() => import("@/features/orders/edit-order-dialog").then((m) => m.EditOrderDialog), null);
 
 /**
  * The order page's header actions: Delete and Edit order, as the server decided (D1, stage below 6 for Edit). Print

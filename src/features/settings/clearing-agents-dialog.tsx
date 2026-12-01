@@ -1,8 +1,6 @@
 "use client";
 
-import dynamic from "next/dynamic";
-
-import { DialogBodyLoading, usePreloadWhenIdle } from "@/components/shared/lazy-dialog";
+import { lazyComponent, usePreloadWhenIdle } from "@/components/shared/lazy-dialog";
 import type { ClearingAgentRow } from "@/lib/api/types";
 import { formatNumber } from "@/lib/formatters";
 
@@ -40,8 +38,8 @@ export const CLEARING_AGENT_TEXT = {
 };
 
 // The form (zod, react-hook-form) loads on demand: when the browser is idle, or on hover or focus of the Add link.
-export const loadClearingAgentForm = () => import("./clearing-agents-form");
-const ClearingAgentForm = dynamic(() => loadClearingAgentForm().then((m) => m.ClearingAgentForm), { loading: DialogBodyLoading });
+const [ClearingAgentForm, loadClearingAgentForm] = lazyComponent(() => import("./clearing-agents-form").then((m) => m.ClearingAgentForm));
+export { loadClearingAgentForm };
 
 /**
  * Add (?dialog=add) and Edit (?dialog=edit&id=) on the Clearing agents tab; render inside <Suspense>. Save posts or

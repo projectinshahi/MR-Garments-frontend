@@ -1,8 +1,6 @@
 "use client";
 
-import dynamic from "next/dynamic";
-
-import { DialogBodyLoading, usePreloadWhenIdle } from "@/components/shared/lazy-dialog";
+import { lazyComponent, usePreloadWhenIdle } from "@/components/shared/lazy-dialog";
 import type { ShippingAgentRow } from "@/lib/api/types";
 import { formatNumber } from "@/lib/formatters";
 
@@ -33,8 +31,8 @@ export const SHIPPING_AGENT_ADDED = "Shipping agent added";
 export const SHIPPING_AGENT_SAVED = "Shipping agent saved";
 
 // The form (zod, react-hook-form) loads on demand: when the browser is idle, or on hover or focus of the Add link.
-export const loadShippingAgentForm = () => import("./shipping-agents-form");
-const ShippingAgentForm = dynamic(() => loadShippingAgentForm().then((m) => m.ShippingAgentForm), { loading: DialogBodyLoading });
+const [ShippingAgentForm, loadShippingAgentForm] = lazyComponent(() => import("./shipping-agents-form").then((m) => m.ShippingAgentForm));
+export { loadShippingAgentForm };
 
 /**
  * Add shipping agent at ?dialog=add, Edit shipping agent at ?dialog=edit&id=<id> (read with useSearchParams, so render

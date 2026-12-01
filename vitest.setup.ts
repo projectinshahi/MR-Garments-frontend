@@ -7,16 +7,16 @@ afterEach(cleanup);
 // jsdom has no layout, so no scrollIntoView (the currency picker keeps its active row in view with it).
 if (typeof Element !== "undefined") Element.prototype.scrollIntoView ??= () => {};
 
-// next/dynamic: dialog bodies and the chart load on demand in the app. Tests render them at once, as before: every
-// dynamic() module a test file imports is loaded before its tests run. The browser tests cover the loading itself.
-const dynamicModules = vi.hoisted(() => [] as (() => Promise<void>)[]);
+// Dialog bodies (lazyComponent) and the chart (next/dynamic) load on demand in the app. Tests render them at once, as
+// before: every such module a test file imports is loaded before its tests run. The browser tests cover the loading.
+const onDemand = vi.hoisted(() => [] as (() => Promise<unknown>)[]);
 vi.mock("next/dynamic", async () => {
   const { createElement } = await import("react");
   type Loaded = React.ComponentType<object> | { default: React.ComponentType<object> };
   return {
     default: (load: () => Promise<Loaded>) => {
       let Component: React.ComponentType<object> | null = null;
-      dynamicModules.push(async () => {
+      onDemand.push(async () => {
         const loaded = await load();
         Component = "default" in loaded ? loaded.default : loaded;
       });
@@ -26,4 +26,13 @@ vi.mock("next/dynamic", async () => {
     },
   };
 });
-beforeAll(() => Promise.all(dynamicModules.map((load) => load())));
+vi.mock("@/components/shared/lazy-dialog", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/components/shared/lazy-dialog")>();
+  const lazyComponent: typeof actual.lazyComponent = (...args) => {
+    const made = actual.lazyComponent(...args);
+    onDemand.push(made[1]);
+    return made;
+  };
+  return { ...actual, lazyComponent };
+});
+beforeAll(() => Promise.all(onDemand.map((load) => load())));

@@ -1,8 +1,6 @@
 "use client";
 
-import dynamic from "next/dynamic";
-
-import { DialogBodyLoading, usePreloadWhenIdle } from "@/components/shared/lazy-dialog";
+import { lazyComponent, usePreloadWhenIdle } from "@/components/shared/lazy-dialog";
 import type { ItemRow, UnitRow } from "@/lib/api/types";
 
 import { type Deletable, listFact, SettingsDialog, useSettingsDialog } from "./settings-dialog";
@@ -40,8 +38,8 @@ export const MESSAGES = {
 export const SUCCESS = { itemAdded: "Item added", itemSaved: "Item saved" };
 
 // The form (zod, react-hook-form) loads on demand: when the browser is idle, or on hover or focus of the Add link.
-export const loadItemForm = () => import("./items-form");
-const ItemForm = dynamic(() => loadItemForm().then((m) => m.ItemForm), { loading: DialogBodyLoading });
+const [ItemForm, loadItemForm] = lazyComponent(() => import("./items-form").then((m) => m.ItemForm));
+export { loadItemForm };
 
 /**
  * Add item (?dialog=add) or edit one row (?dialog=edit&id=), read with useSearchParams, so render it inside

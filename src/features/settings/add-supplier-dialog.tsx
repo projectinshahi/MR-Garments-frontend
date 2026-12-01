@@ -1,8 +1,6 @@
 "use client";
 
-import dynamic from "next/dynamic";
-
-import { DialogBodyLoading, usePreloadWhenIdle } from "@/components/shared/lazy-dialog";
+import { lazyComponent, usePreloadWhenIdle } from "@/components/shared/lazy-dialog";
 import type { CurrencyInfo, SupplierRow } from "@/lib/api/types";
 import { currencyTitle, formatNumber } from "@/lib/formatters";
 
@@ -37,8 +35,8 @@ export const supplierDeletable = (row: SupplierRow): Deletable => ({
 });
 
 // The form (zod, react-hook-form) loads on demand: when the browser is idle, or on hover or focus of the Add link.
-export const loadSupplierForm = () => import("./add-supplier-form");
-const SupplierForm = dynamic(() => loadSupplierForm().then((m) => m.SupplierForm), { loading: DialogBodyLoading });
+const [SupplierForm, loadSupplierForm] = lazyComponent(() => import("./add-supplier-form").then((m) => m.SupplierForm));
+export { loadSupplierForm };
 
 /**
  * Add supplier (53_17.4) at ?dialog=add, Edit supplier at ?dialog=edit&id=<id> (read with useSearchParams, so render

@@ -1,8 +1,6 @@
 "use client";
 
-import dynamic from "next/dynamic";
-
-import { DialogBodyLoading, usePreloadWhenIdle } from "@/components/shared/lazy-dialog";
+import { lazyComponent, usePreloadWhenIdle } from "@/components/shared/lazy-dialog";
 import type { UnitRow } from "@/lib/api/types";
 
 import { type Deletable, listFact, orDash, SettingsDialog, useSettingsDialog } from "./settings-dialog";
@@ -37,8 +35,8 @@ export const unitDeletable = (row: UnitRow): Deletable => ({
 });
 
 // The form (zod, react-hook-form) loads on demand: when the browser is idle, or on hover or focus of the Add link.
-export const loadUnitForm = () => import("./units-form");
-const UnitForm = dynamic(() => loadUnitForm().then((m) => m.UnitForm), { loading: DialogBodyLoading });
+const [UnitForm, loadUnitForm] = lazyComponent(() => import("./units-form").then((m) => m.UnitForm));
+export { loadUnitForm };
 
 /** Add (?dialog=add) or edit (?dialog=edit&id=) a unit; render inside <Suspense>. Saving as Inactive asks first. */
 export function UnitDialog({ rows }: { rows: UnitRow[] }) {

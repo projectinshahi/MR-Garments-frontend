@@ -1,11 +1,10 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { dialogFooterButtonClass } from "@/components/shared/confirm-dialog";
-import { DialogBodyLoading, preloadOn, usePreloadWhenIdle } from "@/components/shared/lazy-dialog";
+import { lazyComponent, preloadOn, usePreloadWhenIdle } from "@/components/shared/lazy-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { rowActionClass } from "@/features/orders/delete-order";
@@ -18,8 +17,7 @@ import type { Currency } from "@/types/domain";
 import { HELD_MESSAGE, money2, paymentType, settlementText, usedByText } from "./money";
 
 // The form loads on demand with Record payment's (payment-forms.tsx): when the browser is idle, or on hover or focus of Edit.
-const loadForms = () => import("./payment-forms");
-const EditPaymentForm = dynamic(() => loadForms().then((m) => m.EditPaymentForm), { loading: DialogBodyLoading });
+const [EditPaymentForm, loadForms] = lazyComponent(() => import("./payment-forms").then((m) => m.EditPaymentForm));
 
 // PAY-4 Edit payment (payments Full, as Void). A current supplier payment (orderless) or a shipping agent's: mode,
 // reference and notes change on the payment itself; a new amount, date or rate is a correction (the API voids the

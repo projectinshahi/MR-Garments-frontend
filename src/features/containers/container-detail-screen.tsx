@@ -1,7 +1,6 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useLayoutEffect, useMemo, useState } from "react";
 
@@ -9,7 +8,7 @@ import { PageContainer, PageHeader } from "@/components/layout/page-header";
 import { SectionCard } from "@/components/shared/cards";
 import { DataTable } from "@/components/shared/data-table";
 import { KeyValueList } from "@/components/shared/key-value-list";
-import { DialogBodyLoading, preloadOn, usePreloadWhenIdle } from "@/components/shared/lazy-dialog";
+import { lazyComponent, preloadOn, usePreloadWhenIdle } from "@/components/shared/lazy-dialog";
 import { PoLink } from "@/components/shared/po-link";
 import { StatusPill, TermsBadge } from "@/components/shared/status-pill";
 import { Button } from "@/components/ui/button";
@@ -39,8 +38,7 @@ const SAVED: Record<ContainerAction, string> = {
 
 const date = (value: string | null) => (value ? formatDate(value) : "–");
 // The dialog's form (zod, react-hook-form) loads on demand: when the browser is idle, or on hover or focus of an action.
-const loadForm = () => import("./container-dates-dialog");
-const ContainerActionForm = dynamic(() => loadForm().then((m) => m.ContainerActionForm), { loading: DialogBodyLoading });
+const [ContainerActionForm, loadForm] = lazyComponent(() => import("./container-dates-dialog").then((m) => m.ContainerActionForm));
 
 type Line = ContainerDetail["lines"][number];
 const columnsFor = (linkPos: boolean): ColumnDef<Line>[] => [

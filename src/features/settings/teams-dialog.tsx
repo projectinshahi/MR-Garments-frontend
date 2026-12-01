@@ -1,8 +1,6 @@
 "use client";
 
-import dynamic from "next/dynamic";
-
-import { DialogBodyLoading, usePreloadWhenIdle } from "@/components/shared/lazy-dialog";
+import { lazyComponent, usePreloadWhenIdle } from "@/components/shared/lazy-dialog";
 import type { TeamRow } from "@/lib/api/types";
 import { formatINR, formatNumber } from "@/lib/formatters";
 
@@ -36,8 +34,8 @@ export const teamDeletable = (row: TeamRow): Deletable => ({
 });
 
 // The form (zod, react-hook-form) loads on demand: when the browser is idle, or on hover or focus of the Add link.
-export const loadTeamForm = () => import("./teams-form");
-const TeamForm = dynamic(() => loadTeamForm().then((m) => m.TeamForm), { loading: DialogBodyLoading });
+const [TeamForm, loadTeamForm] = lazyComponent(() => import("./teams-form").then((m) => m.TeamForm));
+export { loadTeamForm };
 
 /** Add (?dialog=add) or edit (?dialog=edit&id=) a team; render inside <Suspense>. Saving as Inactive asks first. */
 export function TeamDialog({ rows }: { rows: TeamRow[] }) {

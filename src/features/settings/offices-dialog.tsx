@@ -1,8 +1,6 @@
 "use client";
 
-import dynamic from "next/dynamic";
-
-import { DialogBodyLoading, usePreloadWhenIdle } from "@/components/shared/lazy-dialog";
+import { lazyComponent, usePreloadWhenIdle } from "@/components/shared/lazy-dialog";
 import type { LocationRow } from "@/lib/api/types";
 
 import { type Deletable, listFact, orDash, SettingsDialog, useSettingsDialog } from "./settings-dialog";
@@ -38,8 +36,8 @@ export const officeDeletable = (row: LocationRow): Deletable => ({
 });
 
 // The form (zod, react-hook-form) loads on demand: when the browser is idle, or on hover or focus of the Add link.
-export const loadOfficeForm = () => import("./offices-form");
-const OfficeForm = dynamic(() => loadOfficeForm().then((m) => m.OfficeForm), { loading: DialogBodyLoading });
+const [OfficeForm, loadOfficeForm] = lazyComponent(() => import("./offices-form").then((m) => m.OfficeForm));
+export { loadOfficeForm };
 
 /**
  * Add (?dialog=add) or edit (?dialog=edit&id=) an office or warehouse; render inside <Suspense>. The type is chosen

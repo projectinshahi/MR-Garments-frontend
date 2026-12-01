@@ -1,8 +1,6 @@
 "use client";
 
-import dynamic from "next/dynamic";
-
-import { DialogBodyLoading, usePreloadWhenIdle } from "@/components/shared/lazy-dialog";
+import { lazyComponent, usePreloadWhenIdle } from "@/components/shared/lazy-dialog";
 import type { TransportCompanyRow } from "@/lib/api/types";
 import { formatNumber } from "@/lib/formatters";
 
@@ -39,8 +37,8 @@ export const TRANSPORT_COMPANY_TEXT = {
 };
 
 // The form (zod, react-hook-form) loads on demand: when the browser is idle, or on hover or focus of the Add link.
-export const loadTransportCompanyForm = () => import("./transport-companies-form");
-const TransportCompanyForm = dynamic(() => loadTransportCompanyForm().then((m) => m.TransportCompanyForm), { loading: DialogBodyLoading });
+const [TransportCompanyForm, loadTransportCompanyForm] = lazyComponent(() => import("./transport-companies-form").then((m) => m.TransportCompanyForm));
+export { loadTransportCompanyForm };
 
 /**
  * Add (?dialog=add) and Edit (?dialog=edit&id=) on the Transport companies tab; render inside <Suspense>. Save posts

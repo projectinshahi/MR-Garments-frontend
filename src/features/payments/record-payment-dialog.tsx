@@ -1,10 +1,9 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { DialogBodyLoading, preloadOn, usePreloadWhenIdle } from "@/components/shared/lazy-dialog";
+import { lazyComponent, preloadOn, usePreloadWhenIdle } from "@/components/shared/lazy-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import type { AdvanceSupplierOption } from "@/lib/api/deposits-types";
 import type { OrderOptions } from "@/lib/api/types";
@@ -13,9 +12,8 @@ import type { Currency } from "@/types/domain";
 
 // The forms load on demand (payment-forms.tsx, one chunk with Edit and Void): when the browser is idle, or on hover or
 // focus of the trigger. The trigger and the dialog's title stay in the page.
-const loadForms = () => import("./payment-forms");
-const SupplierPaymentForm = dynamic(() => loadForms().then((m) => m.SupplierPaymentForm), { loading: DialogBodyLoading });
-const AgentPaymentForm = dynamic(() => loadForms().then((m) => m.AgentPaymentForm), { loading: DialogBodyLoading });
+const [SupplierPaymentForm, loadSupplierForm] = lazyComponent(() => import("./payment-forms").then((m) => m.SupplierPaymentForm));
+const [AgentPaymentForm, loadAgentForm] = lazyComponent(() => import("./payment-forms").then((m) => m.AgentPaymentForm));
 
 /** An ADV-5 supplier: its currencies (D10), signed balances, rate (for its own currency) and whether it is held. */
 export type SupplierChoice = AdvanceSupplierOption;
@@ -44,10 +42,10 @@ export function RecordPaymentDialog({
 }) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
-  usePreloadWhenIdle(loadForms);
+  usePreloadWhenIdle(loadSupplierForm);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild {...preloadOn(loadForms)}>
+      <DialogTrigger asChild {...preloadOn(loadSupplierForm)}>
         {children}
       </DialogTrigger>
       <DialogContent className="gap-0 pb-[26px]">
@@ -81,10 +79,10 @@ export function RecordPaymentDialog({
 export function RecordSeaFreightDialog({ order, agents, children }: { order: FreightOrder; agents: OrderOptions["agents"]; children: React.ReactElement }) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
-  usePreloadWhenIdle(loadForms);
+  usePreloadWhenIdle(loadAgentForm);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild {...preloadOn(loadForms)}>
+      <DialogTrigger asChild {...preloadOn(loadAgentForm)}>
         {children}
       </DialogTrigger>
       <DialogContent className="gap-0 pb-[26px]">

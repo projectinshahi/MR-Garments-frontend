@@ -44,7 +44,7 @@ export function DialogLink({
   href,
   preload,
   ...props
-}: Omit<React.ComponentProps<typeof Link>, "href" | "replace" | "scroll" | "prefetch" | "onClick"> & { href: string; preload?: () => unknown }) {
+}: Omit<React.ComponentProps<typeof Link>, "href" | "replace" | "scroll" | "prefetch" | "onClick"> & { href: string; preload?: () => Promise<unknown> }) {
   return (
     <Link
       {...props}

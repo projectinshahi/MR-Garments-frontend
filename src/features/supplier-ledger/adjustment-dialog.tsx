@@ -1,9 +1,8 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useState } from "react";
 
-import { DialogBodyLoading, preloadOn, usePreloadWhenIdle } from "@/components/shared/lazy-dialog";
+import { lazyComponent, preloadOn, usePreloadWhenIdle } from "@/components/shared/lazy-dialog";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import type { CreateAdjustmentBody } from "@/lib/api/ledger-types";
 import type { Currency } from "@/types/domain";
@@ -29,8 +28,7 @@ export const toAdjustmentBody = ({ direction, amount, currency, entryDate, rateI
 export type AdjustmentSupplier = { id: string; name: string; currency: Currency; exchangeRate: number | null; currencyOptions: Currency[]; balances: { currency: Currency; balanceCny: number }[] };
 
 // The form (zod, react-hook-form) loads on demand: when the browser is idle, or on hover or focus of the trigger.
-const loadForm = () => import("./adjustment-form");
-const AdjustmentForm = dynamic(() => loadForm().then((m) => m.AdjustmentForm), { loading: DialogBodyLoading });
+const [AdjustmentForm, loadForm] = lazyComponent(() => import("./adjustment-form").then((m) => m.AdjustmentForm));
 
 export function AdjustmentDialog({ supplier, children }: { supplier: AdjustmentSupplier; children: React.ReactElement }) {
   const [open, setOpen] = useState(false);
