@@ -96,7 +96,9 @@ function SidebarContent({ user, navigate, bell = false }: SidebarProps & { navig
       <div className="px-6 pt-[26px] pb-[26px]">
         <Brand />
       </div>
-      <nav aria-label="Main" className="flex-1 overflow-y-auto">
+      {/* Scrolls (wheel, touch, keyboard, a focused link) with no scrollbar drawn: Firefox and Chromium 121+ read
+          scrollbar-width, Safari and older Chromium the ::-webkit-scrollbar rule. Its scroll never chains to the page. */}
+      <nav aria-label="Main" className="flex-1 overflow-y-auto overscroll-contain [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {/* usePathname suspends on routes with unknown dynamic params (cacheComponents). */}
         <Suspense fallback={<NavSections sections={sections} pathname={null} navigate={navigate} />}>
           <ActiveNavSections sections={sections} navigate={navigate} />
