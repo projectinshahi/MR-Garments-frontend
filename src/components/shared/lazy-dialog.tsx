@@ -12,16 +12,20 @@ import { Spinner } from "@/components/ui/spinner";
 /** Trigger props: hover, touch or keyboard focus starts loading the body. */
 export const preloadOn = (load: () => unknown) => ({ onPointerEnter: () => void load(), onFocus: () => void load() });
 
-/** Starts loading the body once the browser is idle (Safari has no requestIdleCallback: shortly after the page shows). */
-export function usePreloadWhenIdle(load: () => unknown) {
+/**
+ * Starts loading the body once the browser is idle (Safari has no requestIdleCallback: shortly after the page shows).
+ * `enabled`: false when the user can't open the dialog, so its code is never fetched.
+ */
+export function usePreloadWhenIdle(load: () => unknown, enabled = true) {
   useEffect(() => {
+    if (!enabled) return;
     if (typeof requestIdleCallback !== "function") {
       const timer = setTimeout(() => void load(), 500);
       return () => clearTimeout(timer);
     }
     const id = requestIdleCallback(() => void load(), { timeout: 3000 });
     return () => cancelIdleCallback(id);
-  }, [load]);
+  }, [load, enabled]);
 }
 
 const FOCUSABLE = "input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), a[href], [tabindex]:not([tabindex='-1'])";
