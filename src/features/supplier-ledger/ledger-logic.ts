@@ -5,6 +5,12 @@ import type { Currency, Tone } from "@/types/domain";
 // The Supplier ledger pages (backend docs/unified-ledger.md): LED-2 overview, LED-1 statement. Pure helpers; every
 // figure is the API's, never recomputed here. Currencies are never added together.
 
+/** The overview's tab bar. Its loading UI (a server file) draws it too, so it lives outside the client screens. */
+export const LEDGER_TABS = [
+  { href: "/supplier-ledger", label: "Supplier accounts" },
+  { href: "/supplier-ledger/milestones", label: "Deposit milestones" },
+];
+
 export const ledgerHref = (supplierId: string) => `/supplier-ledger/${encodeURIComponent(supplierId)}`;
 
 export const ENTRY_LABEL: Record<LedgerEntryType, string> = {

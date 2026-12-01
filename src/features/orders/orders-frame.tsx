@@ -1,5 +1,3 @@
-"use client";
-
 import Link from "next/link";
 
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
@@ -8,8 +6,9 @@ import { Button } from "@/components/ui/button";
 import { ReportDownload } from "@/features/reports/report-actions";
 import type { ReportFile } from "@/features/reports/report-files";
 
-// Phase 2 §5: the three orders lists share one header and the All orders · Pending · Closed tab bar.
-const TABS: RouteTab[] = [
+// Phase 2 §5: the three orders lists share one header and the All orders · Pending · Closed tab bar. No "use client":
+// the lists' loading UI (a server file) reads these tabs, and every OrdersFrame is drawn by a client list.
+export const ORDER_LIST_TABS: RouteTab[] = [
   { href: "/orders", label: "All orders", chip: "1" },
   { href: "/orders/pending", label: "Pending", chip: "2" },
   { href: "/orders/closed", label: "Closed", chip: "3" },
@@ -36,7 +35,7 @@ export function OrdersFrame({ canEdit, file, children }: { canEdit: boolean; fil
           </>
         }
       />
-      <RouteTabs tabs={TABS} label="Orders lists" />
+      <RouteTabs tabs={ORDER_LIST_TABS} label="Orders lists" />
       <PageContainer>{children}</PageContainer>
     </>
   );

@@ -1,11 +1,20 @@
 import { addDays, addMonths, addWeeks, format, isValid, parseISO, startOfWeek } from "date-fns";
 
+import type { RouteTab } from "@/components/layout/route-tabs";
 import type { FilterOption } from "@/components/shared/filters";
 
 import { type Delivery, isoDay, MONDAY, supplierOptions } from "./deliveries";
 
 // The calendar's URL: ?month=YYYY-MM (Month), ?week=YYYY-MM-DD (Week, its Monday), ?supplier= (every view) and
 // ?range= (List). Missing, invalid or unknown values fall back to today's period and to "all", never to an error.
+
+// D6: every calendar view shows the Month, Week and List tabs, although the Month reference (18) has none. Drawn by the
+// calendar layout and by its loading UI.
+export const CALENDAR_TABS: RouteTab[] = [
+  { href: "/calendar", label: "Month", chip: "a" },
+  { href: "/calendar/week", label: "Week", chip: "b" },
+  { href: "/calendar/list", label: "List", chip: "c" },
+];
 
 /** A page's `searchParams`, as Next passes them. */
 export type SearchParams = Record<string, string | string[] | undefined>;

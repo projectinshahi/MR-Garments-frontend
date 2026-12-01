@@ -18,9 +18,8 @@ import type { DepositMilestone } from "@/lib/api/deposits-types";
 import { formatDate, formatMoney } from "@/lib/formatters";
 
 import type { MilestonesData } from "./data/queries";
-import { ledgerHref } from "./ledger-logic";
+import { LEDGER_TABS, ledgerHref } from "./ledger-logic";
 import { milestonesFile } from "./ledger-files";
-import { LEDGER_TABS } from "./ledger-overview-screen";
 
 // Deposit Required milestones (D11, DEP-1 `milestones`): what each supplier asked for as a deposit, how much the
 // supplier account has settled of the order, and whether the milestone is met. Never a balance; held orders have no figures.

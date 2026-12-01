@@ -18,12 +18,7 @@ import { orderedCurrencies } from "@/lib/currencies";
 
 import type { LedgerOverviewData } from "./data/queries";
 import { ledgerOverviewFile } from "./ledger-files";
-import { type BalanceState, filterOverview, ledgerHref, type OverviewRow, overviewRows } from "./ledger-logic";
-
-export const LEDGER_TABS = [
-  { href: "/supplier-ledger", label: "Supplier accounts" },
-  { href: "/supplier-ledger/milestones", label: "Deposit milestones" },
-];
+import { type BalanceState, filterOverview, LEDGER_TABS, ledgerHref, type OverviewRow, overviewRows } from "./ledger-logic";
 
 const STATES: FilterOption[] = [
   { value: "all", label: "All balances" },
