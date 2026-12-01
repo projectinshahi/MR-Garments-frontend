@@ -1,29 +1,24 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
 import type { ColumnDef } from "@tanstack/react-table";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useLayoutEffect, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
 
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
 import { SectionCard } from "@/components/shared/cards";
 import { DataTable } from "@/components/shared/data-table";
 import { KeyValueList } from "@/components/shared/key-value-list";
+import { DialogBodyLoading, preloadOn, usePreloadWhenIdle } from "@/components/shared/lazy-dialog";
 import { PoLink } from "@/components/shared/po-link";
 import { StatusPill, TermsBadge } from "@/components/shared/status-pill";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { apiClient } from "@/lib/api/client";
-import { ApiError } from "@/lib/api/errors";
-import type { ContainerDetail, UpdateContainerResponse } from "@/lib/api/types";
-import { handleApiError, notifyError, notifySuccess } from "@/lib/feedback";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import type { ContainerDetail } from "@/lib/api/types";
+import { notifySuccess } from "@/lib/feedback";
 import { formatDate, formatNumber, formatQty } from "@/lib/formatters";
 
-import { containerDatesSchema } from "./container-forms";
-import { ACTION_LABEL, actionFields, CONTAINER_STATUS, containerActions, toUpdateBody, type ContainerAction, type ContainerDatesValues } from "./containers-logic";
+import { ACTION_LABEL, CONTAINER_STATUS, containerActions, type ContainerAction } from "./containers-logic";
 import type { ContainerDetailData } from "./data/queries";
 
 // No reference design: built from the shell, cards, key-value list, DataTable and the Add supplier dialog pattern.
@@ -35,7 +30,6 @@ const DESCRIPTION: Record<ContainerAction, string> = {
   eta: "Correct the expected arrival in India.",
   dates: "Correct the sailing date or the expected arrival in India.",
 };
-const SUBMIT: Record<ContainerAction, string> = { sail: "Mark as sailed", arrive: "Mark as arrived", eta: "Save ETA", dates: "Save dates" };
 const SAVED: Record<ContainerAction, string> = {
   sail: "Container marked as sailed",
   arrive: "Container marked as arrived",
@@ -44,8 +38,9 @@ const SAVED: Record<ContainerAction, string> = {
 };
 
 const date = (value: string | null) => (value ? formatDate(value) : "–");
-const fieldClass = "gap-[5px]";
-const labelClass = "gap-0.5 text-[12.5px] leading-[15px] font-bold text-label";
+// The dialog's form (zod, react-hook-form) loads on demand: when the browser is idle, or on hover or focus of an action.
+const loadForm = () => import("./container-dates-dialog");
+const ContainerActionForm = dynamic(() => loadForm().then((m) => m.ContainerActionForm), { loading: DialogBodyLoading });
 
 type Line = ContainerDetail["lines"][number];
 const columnsFor = (linkPos: boolean): ColumnDef<Line>[] => [
@@ -71,9 +66,10 @@ export function ContainerDetailScreen({ data }: { data: ContainerDetailData }) {
   const close = () => setDialog((current) => ({ ...current, open: false }));
   // The page stays mounted when hidden (Activity): don't come back to a dialog left open.
   useLayoutEffect(() => () => setDialog((current) => ({ ...current, open: false })), []);
+  usePreloadWhenIdle(loadForm, actions.length > 0);
 
   const actionButtons = actions.map((action, index) => (
-    <Button key={action} size="header" variant={index === 0 ? "default" : "outline"} onClick={() => setDialog({ action, open: true })}>
+    <Button key={action} size="header" variant={index === 0 ? "default" : "outline"} onClick={() => setDialog({ action, open: true })} {...preloadOn(loadForm)}>
       {ACTION_LABEL[action]}
     </Button>
   ));
@@ -153,92 +149,5 @@ export function ContainerDetailScreen({ data }: { data: ContainerDetailData }) {
         </Dialog>
       ) : null}
     </>
-  );
-}
-
-function ContainerActionForm({
-  action,
-  container,
-  today,
-  onCancel,
-  onStale,
-  onSaved,
-}: {
-  action: ContainerAction;
-  container: ContainerDetail;
-  today: string;
-  onCancel: () => void;
-  onStale: () => void;
-  onSaved: () => void;
-}) {
-  const fields = actionFields(action);
-  const { register, handleSubmit, setError, formState } = useForm<ContainerDatesValues>({
-    resolver: zodResolver(containerDatesSchema(action, container, today)),
-    defaultValues: { sailedOn: container.sailedOn ?? "", eta: container.eta },
-  });
-  const { errors, isSubmitting } = formState;
-
-  const save = handleSubmit(async (values) => {
-    const body = toUpdateBody(action, values, container);
-    if (Object.keys(body).length === 0) {
-      onCancel(); // Nothing changed.
-      return;
-    }
-    try {
-      await apiClient.patch<UpdateContainerResponse>(`/containers/${container.id}`, body);
-    } catch (error) {
-      const stale = error instanceof ApiError && error.status === 409 && !error.fields;
-      // 409 container_arrived / invalid_status_change (no fields) are toasted by handleApiError; field messages go
-      // under their field, or into a toast when this dialog has no such field.
-      Object.entries(handleApiError(error) ?? {}).forEach(([key, message], index) => {
-        const field = fields.find((name) => name === key);
-        if (field) setError(field, { type: "server", message }, { shouldFocus: index === 0 });
-        else notifyError(message);
-      });
-      if (stale) onStale();
-      return;
-    }
-    onSaved();
-  });
-
-  return (
-    <form noValidate onSubmit={save} className="mt-[14px]">
-      {fields.length ? (
-        <div className="grid gap-x-4 gap-y-[14px] sm:grid-cols-2">
-          {fields.includes("sailedOn") ? (
-            <Field className={fieldClass} data-invalid={!!errors.sailedOn}>
-              <FieldLabel htmlFor="container-sailed-on" className={labelClass}>
-                Sailing date
-              </FieldLabel>
-              <Input
-                id="container-sailed-on"
-                type="date"
-                size="sm"
-                min={container.loadedOn ?? undefined}
-                max={today}
-                aria-invalid={!!errors.sailedOn}
-                {...register("sailedOn")}
-              />
-              <FieldError errors={[errors.sailedOn]} />
-            </Field>
-          ) : null}
-          <Field className={fieldClass} data-invalid={!!errors.eta}>
-            <FieldLabel htmlFor="container-eta" className={labelClass}>
-              Expected arrival in India (ETA)
-            </FieldLabel>
-            <Input id="container-eta" type="date" size="sm" aria-invalid={!!errors.eta} {...register("eta")} />
-            <FieldError errors={[errors.eta]} />
-          </Field>
-        </div>
-      ) : null}
-      <DialogFooter className="mt-5 pt-4">
-        <Button type="button" variant="outline" className="h-[42px] border-input px-[17px]" onClick={onCancel}>
-          Cancel
-        </Button>
-        <Button type="submit" className="h-[42px] px-[17px]" disabled={isSubmitting}>
-          {SUBMIT[action]}
-        </Button>
-      </DialogFooter>
-    </form>
   );
 }
