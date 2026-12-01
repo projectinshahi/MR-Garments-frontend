@@ -1,10 +1,11 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { PageHeader } from "@/components/layout/page-header";
+import { PageContainer, PageHeader } from "@/components/layout/page-header";
 import { RouteTabs, type RouteTab } from "@/components/layout/route-tabs";
+import { Bar, Card, DownloadBar, PageSkeleton, SkeletonBody, TabsSkeleton, TitleSkeleton } from "@/components/shared/page-skeleton";
+import { ParamTitle } from "@/components/shared/param-title";
 import { orderHref } from "@/components/shared/po-link";
-import { LoadingState } from "@/components/shared/states";
 import { StatusPill } from "@/components/shared/status-pill";
 import { getOrderDetail, type OrderView } from "@/features/order-detail/data/queries";
 import { OrderDetailActions } from "@/features/order-detail/shared/order-detail-actions";
@@ -66,9 +67,55 @@ export async function OrderDetailFrame({ params, children }: { params: Promise<{
         }
       />
       <RouteTabs tabs={tabs} label="Order sections" />
-      {/* Switching tabs keeps the header and shows this while the tab loads. */}
-      <Suspense fallback={<LoadingState />}>{children}</Suspense>
+      {/* Switching tabs keeps this header and tab bar; the tab's own loading UI is orders/[po]/loading.tsx. */}
+      {children}
     </>
+  );
+}
+
+/**
+ * The frame while the order loads (the order layout's fallback): "Orders / PO-…" (the PO from the URL), the actions'
+ * and the tab bar's shapes, and the tab body's.
+ */
+export function OrderFrameSkeleton() {
+  return (
+    <PageSkeleton
+      title={
+        <Suspense fallback={<TitleSkeleton />}>
+          <ParamTitle name="po" />
+        </Suspense>
+      }
+      parent={{ label: "Orders", href: "/orders" }}
+      label="Loading order"
+      actions={<><DownloadBar /><Bar height={36} className="w-[76px] sm:w-[118px]" /></>}
+      tabs={<TabsSkeleton widths={[116, 88, 116, 115, 122, 96]} />}
+    >
+      <OrderTabShape />
+    </PageSkeleton>
+  );
+}
+
+/** One order tab loading (orders/[po]/loading.tsx): the header and tabs stay, the body shows its shape. */
+export function OrderTabSkeleton() {
+  return (
+    <SkeletonBody label="Loading order section">
+      <OrderTabShape />
+    </SkeletonBody>
+  );
+}
+
+// Overview's shape (the tab opened first): the summary card, the journey, then three cards.
+function OrderTabShape() {
+  return (
+    <PageContainer>
+      <Card height={154} />
+      <Card height={163} />
+      <div className="grid gap-(--page-gap) lg:grid-cols-3">
+        <Card height={247} />
+        <Card height={247} />
+        <Card height={247} />
+      </div>
+    </PageContainer>
   );
 }
 
