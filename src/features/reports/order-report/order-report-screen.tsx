@@ -9,14 +9,14 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CONTAINER_STATUS } from "@/features/containers/containers-logic";
 import { HELD_BALANCE, HELD_MESSAGE, MilestonePill, moneyOrDash, PaymentStatus, paymentType, round2 } from "@/features/payments/money";
-import { ReportDownload } from "@/features/reports/report-actions";
+import { OrderReportDownload } from "@/features/order-detail/shared/order-report-download";
 import { LedgerStatementTable } from "@/features/supplier-ledger/ledger-tables";
 import type { OrderReport, OrderReportContainer, OrderReportDeposit } from "@/lib/api/reports-types";
 import { currencyTitle, formatDate, formatDateTime, formatINR, formatMoney, formatMoneyList, formatNumber, formatQty, rateText, formatRate } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import { type MoneyTotal, STAGES } from "@/types/domain";
 
-import { accountsText, closureLabel, costStatus, landedCostBreakdown, orderReportFile, REPORT_SECTIONS, settlementLabel, stageLabel, TIMELINE_LABEL } from "./order-report-file";
+import { accountsText, closureLabel, costStatus, landedCostBreakdown, REPORT_SECTIONS, settlementLabel, stageLabel, TIMELINE_LABEL } from "./order-report-file";
 
 // The comprehensive order report (RPT-O1, backend docs/order-report.md): every section the API gave, in the order of
 // the section navigation, from the order detail parts (cards, key-value lists, bordered tables, the shared Timeline).
@@ -312,7 +312,7 @@ function DepositBlock({ deposit }: { deposit: OrderReportDeposit }) {
   );
 }
 
-export function OrderReportScreen({ report, today, frame = "order" }: { report: OrderReport; today: string; frame?: "order" | "reports" }) {
+export function OrderReportScreen({ report, frame = "order" }: { report: OrderReport; frame?: "order" | "reports" }) {
   const { order, lines, payments, supplierAccount, receipts, logistics, warehouse, landedCost, timeline } = report;
   const cur = order.currency;
   const money = (value: number, decimals = 0) => formatMoney(value, cur, { decimals });
@@ -323,7 +323,8 @@ export function OrderReportScreen({ report, today, frame = "order" }: { report: 
   const agentPayments = payments?.list.filter((payment) => payment.payeeRole === "agent" && payment.status === "paid" && !payment.voided) ?? [];
   const poDeposits = payments?.list.filter((payment) => payment.payeeRole === "supplier" && payment.kind === "Deposit" && payment.status === "paid" && !payment.voided) ?? [];
   const breakdown = landedCost ? landedCostBreakdown(landedCost, logistics) : null;
-  const exports = <ReportDownload file={orderReportFile(report, today)} size="sm" />;
+  // Loads RPT-O1 again when a format is chosen (as every order tab's download does), so the page doesn't carry the file.
+  const exports = <OrderReportDownload po={order.po} size="sm" />;
   const section = (id: string) => ({ id, className: "scroll-mt-[calc(3.5rem+var(--header-height)+52px)] md:scroll-mt-[calc(var(--header-height)+52px)]" });
 
   return (

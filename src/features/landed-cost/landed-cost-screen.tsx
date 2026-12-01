@@ -1,15 +1,14 @@
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
 import { KpiCard, KpiRow } from "@/components/shared/cards";
 import { StatusPill } from "@/components/shared/status-pill";
-import { ReportDownload, UrlSelect } from "@/features/reports/report-actions";
+import { UrlSelect } from "@/features/reports/report-actions";
 import { describeFilters } from "@/features/reports/report-files";
 import { formatINR, formatNumber } from "@/lib/formatters";
-import { todayInIndia } from "@/lib/today";
 
 import { listPos } from "./cost-math";
 import type { LandedCostData } from "./data/queries";
 import { LandedCostBody } from "./landed-cost-client";
-import { landedCostFile } from "./landed-cost-files";
+import { LandedCostDownload } from "./landed-cost-download";
 
 const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 const options = (all: string, named: { id: string; name: string }[]) => [{ value: "all", label: all }, ...named.map((n) => ({ value: n.id, label: n.name }))];
@@ -30,16 +29,16 @@ export function LandedCostScreen({ data }: { data: LandedCostData }) {
               <UrlSelect param="supplier" label="Supplier" size="sm" options={options("All suppliers", data.suppliers)} />
               <UrlSelect param="team" label="Team" size="sm" options={options("All teams", data.teams)} />
             </div>
-            {/* The file is the loaded data (already filtered by the URL), built here on the server. */}
-            <ReportDownload
-              file={landedCostFile(
-                data,
-                describeFilters([
-                  data.supplierId && `Supplier: ${data.suppliers.find((s) => s.id === data.supplierId)?.name ?? "Unknown supplier"}`,
-                  data.teamId && `Team: ${data.teams.find((t) => t.id === data.teamId)?.name ?? "Unknown team"}`,
-                ]),
-                todayInIndia(),
-              )}
+            {/* The file is the loaded data (already filtered by the URL), built in the browser when a format is chosen. */}
+            <LandedCostDownload
+              orders={data.orders}
+              kpis={kpis}
+              teams={data.teams}
+              teamId={data.teamId}
+              filters={describeFilters([
+                data.supplierId && `Supplier: ${data.suppliers.find((s) => s.id === data.supplierId)?.name ?? "Unknown supplier"}`,
+                data.teamId && `Team: ${data.teams.find((t) => t.id === data.teamId)?.name ?? "Unknown team"}`,
+              ])}
             />
           </>
         }

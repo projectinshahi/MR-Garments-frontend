@@ -18,7 +18,7 @@ const sum = (rows: LandedCostRow[], pick: (row: LandedCostRow) => number | null 
 const counted = (rows: LandedCostRow[]) => rows.filter((row) => !row.held);
 const status = (row: LandedCostRow) => (row.final ? "Final" : `Estimate, waiting for ${row.waitingFor ?? "costs"}`);
 
-export function landedCostFile(data: LandedCostData, filters: string, today: string): ReportFile {
+export function landedCostFile(data: Pick<LandedCostData, "orders" | "kpis" | "teams" | "teamId">, filters: string, today: string): ReportFile {
   const { orders, kpis } = data;
   return {
     title: "Landed Cost",

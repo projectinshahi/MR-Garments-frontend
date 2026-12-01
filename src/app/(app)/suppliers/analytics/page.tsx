@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 
 import { filterLabel } from "@/features/reports/data/filters";
-import { ReportDownload } from "@/features/reports/report-actions";
 import { getSupplierInsights } from "@/features/suppliers/data/queries";
-import { supplierInsightsFile } from "@/features/suppliers/insight-files";
+import { InsightsDownload } from "@/features/suppliers/insights-download";
 import { SupplierAnalytics } from "@/features/suppliers/supplier-analytics";
 import { InsightFilters } from "@/features/suppliers/supplier-performance";
 import { SuppliersFrame } from "@/features/suppliers/suppliers-frame";
@@ -21,7 +20,7 @@ export default async function SupplierAnalyticsPage({ searchParams }: PageProps<
       actions={
         <>
           <InsightFilters periods={data.periods} suppliers={data.suppliers} />
-          <ReportDownload file={supplierInsightsFile(data, "analytics")} />
+          <InsightsDownload query={data.query} tab="analytics" />
         </>
       }
     >

@@ -3,10 +3,9 @@ import { KpiCard, KpiRow } from "@/components/shared/cards";
 import { StatusPill } from "@/components/shared/status-pill";
 import { formatINR, formatMoneyList, formatNumber } from "@/lib/formatters";
 
-import { ReportDownload } from "../report-actions";
 import { Footnote } from "../report-notes";
+import { OrderReportsDownload } from "./order-reports-download";
 import { OrderReportsFilters } from "./order-reports-filters";
-import { orderReportsFile } from "./order-reports-file";
 import { OrderReportsTable } from "./order-reports-table";
 import { orderReportsFilterLabel } from "./params";
 import type { OrderReportsPage } from "./queries";
@@ -28,7 +27,7 @@ export function OrderReportsScreen({ page, linkPos }: { page: OrderReportsPage; 
         title="Order reports"
         parent={{ label: "Reports", href: `/reports${page.query}` }}
         titleAddon={label ? <StatusPill tone="neutral">{label}</StatusPill> : undefined}
-        actions={<ReportDownload file={orderReportsFile(data, today)} />}
+        actions={<OrderReportsDownload data={data} today={today} />}
       />
       <PageContainer>
         <OrderReportsFilters options={data.options} currencies={data.rows.map((row) => row.currency)} />

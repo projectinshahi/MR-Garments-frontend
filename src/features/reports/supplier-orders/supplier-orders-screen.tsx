@@ -10,10 +10,9 @@ import { formatINR, formatMoneyList, formatNumber } from "@/lib/formatters";
 import { dollarCostTotalText } from "../dollar-cost";
 import { OrderReportsFilters } from "../order-reports/order-reports-filters";
 import { orderReportsFilterLabel } from "../order-reports/params";
-import { ReportDownload } from "../report-actions";
 import { Footnote } from "../report-notes";
 import type { SupplierOrdersPage } from "./queries";
-import { supplierOrdersFile } from "./supplier-orders-file";
+import { SupplierOrdersDownload } from "./supplier-orders-download";
 import { SupplierOrdersTable } from "./supplier-orders-table";
 
 // Supplier order details (RPT-S1, owner request of 2026-11-24): the Order reports filters, the KPI tiles, then one
@@ -35,7 +34,7 @@ export function SupplierOrdersScreen({ page, linkPos }: { page: SupplierOrdersPa
         title="Supplier order details"
         parent={{ label: "Reports", href: `/reports${page.query}` }}
         titleAddon={label ? <StatusPill tone="neutral">{label}</StatusPill> : undefined}
-        actions={<ReportDownload file={supplierOrdersFile(data, today)} />}
+        actions={<SupplierOrdersDownload data={data} today={today} />}
       />
       <PageContainer>
         <OrderReportsFilters options={data.options} currencies={currencies} />

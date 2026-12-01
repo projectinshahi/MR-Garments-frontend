@@ -46,7 +46,7 @@ const performanceRow = (s: SupplierInsightRow) => [
   balanceText(s),
 ];
 
-export function supplierInsightsFile(page: SupplierInsightsData, tab: "performance" | "analytics"): ReportFile {
+export function supplierInsightsFile(page: Pick<SupplierInsightsData, "data" | "today">, tab: "performance" | "analytics"): ReportFile {
   const { data, today } = page;
   const s = data.summary;
   const monthly = data.monthly.flatMap((m) =>
