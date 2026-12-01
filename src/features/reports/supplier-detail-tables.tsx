@@ -1,8 +1,8 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { useRouter } from "next/navigation";
-import { createContext, use, useState, useTransition } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { createContext, use, useEffect, useState, useTransition } from "react";
 
 import { useNavigate, useReportPending } from "@/components/layout/navigation-progress";
 import { DataTable } from "@/components/shared/data-table";
@@ -14,15 +14,18 @@ import { Button } from "@/components/ui/button";
 import { optionParam } from "@/features/calendar/params";
 import { orderStatus } from "@/features/orders/order-status";
 import { moneyOrDash, PaymentStatus, PaymentStatusPill, paymentType } from "@/features/payments/money";
+import { apiClient } from "@/lib/api/client";
+import { handleApiError } from "@/lib/feedback";
 import { formatDate, formatINR, formatMoney, formatQty } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import { STAGES } from "@/types/domain";
 
 import type { SupplierPaymentDetail } from "./data/queries";
-import { PAGE_PARAMS, withParams } from "./data/supplier-detail-params";
+import { detailQuery, PAGE_PARAMS, withParams } from "./data/supplier-detail-params";
 
 // The supplier detail's lists (RPT-5D). The server loads one page of each; the pagers, the payment dates and the stage
-// filter write the URL, so the server page reloads. A filter change goes back to that list's page 1.
+// filter write the URL, and the browser loads that query's lists (SupplierDetailUrlProvider). A filter change goes back
+// to that list's page 1. Supplier history's lists use the same controls with DetailUrlProvider: the server page reloads.
 
 const DASH = "–";
 
@@ -37,7 +40,13 @@ function useAhead(value: string) {
   return [ahead, setAhead] as const;
 }
 
-type DetailUrl = { query: URLSearchParams; update: (changes: Record<string, string | null>) => void };
+type Lists = Pick<SupplierPaymentDetail, "payments" | "orders" | "lines">;
+type DetailUrl = {
+  query: URLSearchParams;
+  update: (changes: Record<string, string | null>) => void;
+  /** The supplier detail's lists loaded in the browser for the URL's query; null: the server's (the lists' own `list`). */
+  lists: Lists | null;
+};
 const DetailUrlContext = createContext<DetailUrl | null>(null);
 
 export function useDetailUrl() {
@@ -60,7 +69,60 @@ export function DetailUrlProvider({ base, search, children }: { base: string; se
     setQuery(next);
     startTransition(() => router.push(next ? `${base}?${next}` : base, { scroll: false }));
   };
-  return <DetailUrlContext value={{ query: new URLSearchParams(query), update }}>{children}</DetailUrlContext>;
+  return <DetailUrlContext value={{ query: new URLSearchParams(query), update, lists: null }}>{children}</DetailUrlContext>;
+}
+
+/**
+ * The supplier detail's (RPT-5D) query for the list controls inside, and the lists for it. `update` changes the URL with
+ * history.pushState: Next keeps useSearchParams in sync and the page is not rendered on the server again. The browser
+ * then loads RPT-5D for that query and shows its lists (RPT-5D computes each page's figures, nothing is added up
+ * here); the profile, KPIs, ledger and history above don't depend on the list parameters, so nothing else is loaded.
+ * Back and Forward show the lists of the URL they return to (the server's own lists without a load). A new page from
+ * the server (a refresh, or arriving with another query) replaces anything loaded. The progress bar shows while a load
+ * runs; a failed one is reported and the lists stay as they were.
+ */
+export function SupplierDetailUrlProvider({
+  base,
+  search,
+  supplierId,
+  children,
+}: {
+  base: string;
+  search: string;
+  supplierId: string;
+  children: React.ReactNode;
+}) {
+  const url = useSearchParams().toString();
+  // Activity keeps a visited page mounted (hidden) while the URL is another page's: only this page's URL counts.
+  const here = usePathname() === base;
+  const [loaded, setLoaded] = useState<{ search: string; query: string; lists: Lists | null } | null>(null);
+  const fromServer = loaded?.search === search ? loaded : null;
+  const query = here ? url : (fromServer?.query ?? search);
+  const loading = query !== search && fromServer?.query !== query;
+  useReportPending(loading);
+  useEffect(() => {
+    if (!loading) return;
+    let current = true;
+    const save = (lists: Lists | null) => current && setLoaded({ search, query, lists });
+    apiClient
+      .get<SupplierPaymentDetail>(`/reports/payments-per-supplier/${encodeURIComponent(supplierId)}${detailQuery(new URLSearchParams(query))}`)
+      .then(({ payments, orders, lines }) => save({ payments, orders, lines }))
+      .catch((error: unknown) => {
+        // The lists stay as they were (the last ones loaded, else the server's).
+        save(fromServer?.lists ?? null);
+        if (current) handleApiError(error);
+      });
+    return () => {
+      current = false;
+    };
+  }, [loading, query, search, supplierId, fromServer?.lists]);
+  // Built on the address bar, not the last render: a second change made before the first has redrawn builds on it.
+  const update = (changes: Record<string, string | null>) => {
+    const next = withParams(window.location.search.slice(1), changes);
+    window.history.pushState(null, "", next ? `${base}?${next}` : base);
+  };
+  const lists = query === search ? null : (fromServer?.lists ?? null);
+  return <DetailUrlContext value={{ query: new URLSearchParams(query), update, lists }}>{children}</DetailUrlContext>;
 }
 
 export type List<T> = { rows: T[]; total: number; page: number; pageSize: number };
@@ -116,7 +178,10 @@ export function PagedTable<T>({ list, columns, param, itemLabel, empty, getRowId
 
 type Payment = SupplierPaymentDetail["payments"]["rows"][number];
 
-export function SupplierPaymentsList({ list, linkPos, empty }: { list: List<Payment>; linkPos: boolean; empty: string }) {
+/** `emptyFiltered`: the empty text while the URL has payment dates. */
+export function SupplierPaymentsList({ list, linkPos, empty, emptyFiltered }: { list: List<Payment>; linkPos: boolean; empty: string; emptyFiltered?: string }) {
+  const { query, lists } = useDetailUrl();
+  const filtered = query.has("paymentFrom") || query.has("paymentTo");
   const columns: ColumnDef<Payment>[] = [
     { id: "reference", header: "Reference", cell: ({ row }) => <span title={row.original.id}>{row.original.id.slice(0, 8)}</span> },
     {
@@ -146,7 +211,16 @@ export function SupplierPaymentsList({ list, linkPos, empty }: { list: List<Paym
     },
     { accessorKey: "status", header: "Status", cell: ({ row }) => <PaymentStatus payment={row.original} /> },
   ];
-  return <PagedTable list={list} columns={columns} param={PAGE_PARAMS.payments} itemLabel="payments" empty={empty} getRowId={(row) => row.id} />;
+  return (
+    <PagedTable
+      list={lists?.payments ?? list}
+      columns={columns}
+      param={PAGE_PARAMS.payments}
+      itemLabel="payments"
+      empty={(filtered && emptyFiltered) || empty}
+      getRowId={(row) => row.id}
+    />
+  );
 }
 
 type Order = SupplierPaymentDetail["orders"]["rows"][number];
@@ -156,8 +230,22 @@ const money =
   ({ row }: { row: { original: Order } }) =>
     moneyOrDash(pick(row.original), (v) => formatMoney(v, row.original.currency));
 
-export function SupplierOrdersList({ list, linkPos, today, empty }: { list: List<Order>; linkPos: boolean; today: string; empty: string }) {
+/** `emptyFiltered`: the empty text while the URL has a stage. */
+export function SupplierOrdersList({
+  list,
+  linkPos,
+  today,
+  empty,
+  emptyFiltered,
+}: {
+  list: List<Order>;
+  linkPos: boolean;
+  today: string;
+  empty: string;
+  emptyFiltered?: string;
+}) {
   const navigate = useNavigate();
+  const { query, lists } = useDetailUrl();
   const columns: ColumnDef<Order>[] = [
     {
       accessorKey: "po",
@@ -192,11 +280,11 @@ export function SupplierOrdersList({ list, linkPos, today, empty }: { list: List
   ];
   return (
     <PagedTable
-      list={list}
+      list={lists?.orders ?? list}
       columns={columns}
       param={PAGE_PARAMS.orders}
       itemLabel="orders"
-      empty={empty}
+      empty={(query.has("stage") && emptyFiltered) || empty}
       getRowId={(row) => row.id}
       onRowClick={linkPos ? (order) => navigate(orderHref(order.po)) : undefined}
     />
@@ -206,6 +294,7 @@ export function SupplierOrdersList({ list, linkPos, today, empty }: { list: List
 type Line = SupplierPaymentDetail["lines"]["rows"][number];
 
 export function SupplierLinesList({ list, linkPos, empty }: { list: List<Line>; linkPos: boolean; empty: string }) {
+  const { lists } = useDetailUrl();
   const columns: ColumnDef<Line>[] = [
     { accessorKey: "item", header: "Product", meta: { className: "font-bold" } },
     { accessorKey: "po", header: "PO", cell: ({ row }) => <PoLink po={row.original.po} linked={linkPos} /> },
@@ -221,7 +310,9 @@ export function SupplierLinesList({ list, linkPos, empty }: { list: List<Line>; 
     { accessorKey: "amountCny", header: "Total (received)", meta: { align: "right" }, cell: ({ row }) => formatMoney(row.original.amountCny, row.original.currency) },
     { accessorKey: "currency", header: "Currency" },
   ];
-  return <PagedTable list={list} columns={columns} param={PAGE_PARAMS.lines} itemLabel="order lines" empty={empty} getRowId={(row) => row.orderLineId} />;
+  return (
+    <PagedTable list={lists?.lines ?? list} columns={columns} param={PAGE_PARAMS.lines} itemLabel="order lines" empty={empty} getRowId={(row) => row.orderLineId} />
+  );
 }
 
 const fieldBox =

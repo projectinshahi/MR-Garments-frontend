@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { PaymentsPerSupplierReport, SupplierPaymentDetail } from "@/lib/api/reports-types";
 import { apiGet } from "@/lib/api/server";
@@ -13,6 +14,7 @@ import {
   DetailUrlProvider,
   OrderStageFilter,
   PaymentDateFilter,
+  SupplierDetailUrlProvider,
   SupplierLinesList,
   SupplierOrdersList,
   SupplierPaymentsList,
@@ -27,8 +29,15 @@ const nav = vi.hoisted(() => {
   };
   return { push: vi.fn(), notFound: vi.fn(notFound) };
 });
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: nav.push }), notFound: nav.notFound }));
+// useSearchParams and usePathname read jsdom's address bar, as Next keeps them in sync with history.pushState.
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: nav.push }),
+  notFound: nav.notFound,
+  useSearchParams: () => new URLSearchParams(window.location.search),
+  usePathname: () => window.location.pathname,
+}));
 vi.mock("@/lib/api/server", () => ({ apiGet: vi.fn() }));
+vi.mock("@/lib/api/client", () => ({ apiClient: { get: vi.fn() } }));
 
 // jsdom cannot follow links; the hrefs are what is checked. Capture phase, so React still sees every click.
 document.addEventListener(
@@ -376,6 +385,80 @@ describe("Supplier detail filters", () => {
   it("stage: an unknown stage in the URL shows All stages", () => {
     renderIn(<OrderStageFilter />, "stage=9");
     expect(screen.getByRole("button", { name: "Stage: All stages" })).toBeInTheDocument();
+  });
+});
+
+describe("Supplier detail (RPT-5D) lists loaded in the browser", () => {
+  const get = vi.mocked(apiClient.get);
+  const pushState = vi.spyOn(window.history, "pushState");
+  const API = `/reports/payments-per-supplier/${FOSHAN}`;
+  const server = page([order("PO-2061")], 12, 1);
+  const detail = (rows: Order[], at: number) => ({ payments: page([]), orders: page(rows, 12, at), lines: page([]) }) as unknown as Detail;
+  const ui = (search: string) => (
+    <SupplierDetailUrlProvider base={BASE} search={search} supplierId={FOSHAN}>
+      <SupplierOrdersList list={server} linkPos={false} today="2026-10-15" empty="No orders yet." />
+    </SupplierDetailUrlProvider>
+  );
+  beforeEach(() => {
+    pushState.mockClear();
+    window.history.replaceState(null, "", `${BASE}?period=2026-10`);
+  });
+
+  it("a page click only changes the URL; the browser loads RPT-5D for it (strict query) and shows that page, the server is not asked again", async () => {
+    let answer!: (value: Detail) => void;
+    get.mockReturnValueOnce(new Promise<Detail>((resolve) => (answer = resolve)));
+    const { rerender } = render(ui("period=2026-10"));
+    await userEvent.setup().click(screen.getByRole("button", { name: "Page 2" }));
+    expect(pushState).toHaveBeenLastCalledWith(null, "", `${BASE}?period=2026-10&ordersPage=2`);
+    expect(nav.push).not.toHaveBeenCalled();
+    rerender(ui("period=2026-10")); // Next's useSearchParams follows the pushed URL
+    expect(get).toHaveBeenCalledWith(`${API}?from=2026-10-01&to=2026-10-31&ordersPage=2`);
+    // Until it arrives, the page shown stays.
+    expect(screen.getByText("PO-2061")).toBeInTheDocument();
+    await act(async () => answer(detail([order("PO-2071")], 2)));
+    expect(screen.getByText("PO-2071")).toBeInTheDocument();
+    expect(screen.getByText("Showing 11 to 12 of 12 orders")).toBeInTheDocument();
+  });
+
+  it("Back to the server's URL shows the server's page without a load; a new server page replaces what was loaded", async () => {
+    get.mockResolvedValueOnce(detail([order("PO-2071")], 2));
+    window.history.replaceState(null, "", `${BASE}?period=2026-10&ordersPage=2`);
+    const { rerender } = render(ui("period=2026-10"));
+    expect(await screen.findByText("PO-2071")).toBeInTheDocument();
+    window.history.replaceState(null, "", `${BASE}?period=2026-10`); // Back
+    rerender(ui("period=2026-10"));
+    expect(screen.getByText("PO-2061")).toBeInTheDocument();
+    expect(get).toHaveBeenCalledOnce();
+    // The server rendered the page again for page 2 (a refresh): its lists win, nothing is loaded.
+    window.history.replaceState(null, "", `${BASE}?period=2026-10&ordersPage=2`);
+    rerender(ui("period=2026-10&ordersPage=2"));
+    expect(screen.getByText("PO-2061")).toBeInTheDocument();
+    expect(get).toHaveBeenCalledOnce();
+  });
+
+  it("loads nothing while another page's URL is showing (kept mounted by Activity), and keeps the lists when a load fails", async () => {
+    window.history.replaceState(null, "", "/orders?ordersPage=3");
+    const { rerender } = render(ui("period=2026-10"));
+    expect(get).not.toHaveBeenCalled();
+    expect(screen.getByText("PO-2061")).toBeInTheDocument();
+    get.mockRejectedValueOnce(new ApiError(500, "unexpected", "Something went wrong."));
+    window.history.replaceState(null, "", `${BASE}?period=2026-10&ordersPage=2`);
+    rerender(ui("period=2026-10"));
+    await act(async () => {});
+    expect(get).toHaveBeenCalledOnce();
+    expect(screen.getByText("PO-2061")).toBeInTheDocument();
+  });
+
+  it("a filter builds on the address bar (a second change before a redraw keeps the first) and goes back to page 1", async () => {
+    window.history.replaceState(null, "", `${BASE}?period=2026-10&paymentsPage=2`);
+    render(
+      <SupplierDetailUrlProvider base={BASE} search="period=2026-10&paymentsPage=2" supplierId={FOSHAN}>
+        <PaymentDateFilter />
+      </SupplierDetailUrlProvider>,
+    );
+    fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-10-05" } });
+    fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-10-20" } });
+    expect(pushState).toHaveBeenLastCalledWith(null, "", `${BASE}?period=2026-10&paymentFrom=2026-10-05&paymentTo=2026-10-20`);
   });
 });
 

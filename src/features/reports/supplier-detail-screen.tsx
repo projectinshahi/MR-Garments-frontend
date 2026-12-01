@@ -3,17 +3,16 @@ import { KpiCard, KpiRow, SectionCard } from "@/components/shared/cards";
 import { KeyValueList } from "@/components/shared/key-value-list";
 import { StatusPill } from "@/components/shared/status-pill";
 import { AccountCard, LedgerStatementTable } from "@/features/supplier-ledger/ledger-tables";
-import { currencyTitle, formatDate, formatDateTime, formatINR, formatMoneyList, formatNumber, rateText } from "@/lib/formatters";
+import { currencyTitle, formatDateTime, formatINR, formatMoneyList, formatNumber, rateText } from "@/lib/formatters";
 
 import { filterLabel } from "./data/filters";
 import type { SupplierDetailPage, SupplierPaymentDetail } from "./data/queries";
-import { describeFilters } from "./report-files";
 import { CardSubtitle, Footnote } from "./report-notes";
 import { SupplierDetailDownload } from "./supplier-detail-download";
 import {
-  DetailUrlProvider,
   OrderStageFilter,
   PaymentDateFilter,
+  SupplierDetailUrlProvider,
   SupplierLinesList,
   SupplierOrdersList,
   SupplierPaymentsList,
@@ -52,7 +51,6 @@ export function SupplierDetailScreen({
 }) {
   const { data } = page;
   const { supplier, summary } = data;
-  const params = new URLSearchParams(page.search);
   const period = filterLabel({ from: data.filter.from, supplier: null });
   // One amount per order currency ("¥5,800 · $200"), never added together; INR amounts add up. A held account (pending
   // review) has no figures and counts in none of them.
@@ -86,24 +84,15 @@ export function SupplierDetailScreen({
   const half = Math.ceil(details.length / 2);
 
   return (
-    <>
+    // The list controls, the lists and the download follow the URL's list parameters, loaded in the browser.
+    <SupplierDetailUrlProvider base={base ?? `/reports/payments-per-supplier/${supplier.id}`} search={page.search} supplierId={supplier.id}>
       <PageHeader
         title={supplier.name}
         parent={parent ?? { label: "Payments per supplier", href: `/reports/payments-per-supplier${page.query}` }}
         titleAddon={period ? <StatusPill tone="neutral">{period}</StatusPill> : undefined}
         actions={
           <>
-            <SupplierDetailDownload
-              supplierId={supplier.id}
-              search={page.search}
-              filters={describeFilters([
-                `Supplier: ${supplier.name}`,
-                period && `Period: ${period}`,
-                (params.get("paymentFrom") || params.get("paymentTo")) &&
-                  `Payment dates: ${params.get("paymentFrom") ? formatDate(params.get("paymentFrom")!) : "start"} to ${params.get("paymentTo") ? formatDate(params.get("paymentTo")!) : "today"}`,
-                /^[1-6]$/.test(params.get("stage") ?? "") && `Orders at stage ${params.get("stage")}`,
-              ])}
-            />
+            <SupplierDetailDownload supplierId={supplier.id} supplierName={supplier.name} period={period} />
             {actions}
           </>
         }
@@ -138,41 +127,36 @@ export function SupplierDetailScreen({
           </KpiRow>
         ) : null}
 
-        <DetailUrlProvider base={base ?? `/reports/payments-per-supplier/${supplier.id}`} search={page.search}>
-          <SectionCard title="Payments" titleGap="none" className="min-w-0">
-            <CardSubtitle>Payments to the supplier&apos;s account (and legacy ones recorded on these orders), newest first; voided ones count in no total</CardSubtitle>
-            <div className="mt-3 flex flex-col gap-3">
-              <PaymentDateFilter />
-              <SupplierPaymentsList
-                list={data.payments}
-                linkPos={linkPos}
-                empty={params.has("paymentFrom") || params.has("paymentTo") ? "No payments in these dates." : `No payments${inPeriod || " yet"}.`}
-              />
-            </div>
-          </SectionCard>
-          <SectionCard title="Orders" titleGap="none" className="min-w-0">
-            <CardSubtitle>Every order{inPeriod}, finished ones too, newest first</CardSubtitle>
-            <div className="mt-3 flex flex-col gap-3">
-              <div>
-                <OrderStageFilter />
-              </div>
-              <SupplierOrdersList
-                list={data.orders}
-                linkPos={linkPos}
-                today={page.today}
-                empty={params.has("stage") && summary.orders > 0 ? "No orders at this stage." : `No orders${inPeriod || " yet"}.`}
-              />
-            </div>
-          </SectionCard>
-          <div className="flex min-w-0 flex-col gap-2">
-            <SectionCard title="Products" titleGap="none" className="min-w-0">
-              <div className="mt-3">
-                <SupplierLinesList list={data.lines} linkPos={linkPos} empty={`No order lines${inPeriod || " yet"}.`} />
-              </div>
-            </SectionCard>
-            <Footnote>One row per order line: the same product in several orders stays on separate rows.</Footnote>
+        <SectionCard title="Payments" titleGap="none" className="min-w-0">
+          <CardSubtitle>Payments to the supplier&apos;s account (and legacy ones recorded on these orders), newest first; voided ones count in no total</CardSubtitle>
+          <div className="mt-3 flex flex-col gap-3">
+            <PaymentDateFilter />
+            <SupplierPaymentsList list={data.payments} linkPos={linkPos} empty={`No payments${inPeriod || " yet"}.`} emptyFiltered="No payments in these dates." />
           </div>
-        </DetailUrlProvider>
+        </SectionCard>
+        <SectionCard title="Orders" titleGap="none" className="min-w-0">
+          <CardSubtitle>Every order{inPeriod}, finished ones too, newest first</CardSubtitle>
+          <div className="mt-3 flex flex-col gap-3">
+            <div>
+              <OrderStageFilter />
+            </div>
+            <SupplierOrdersList
+              list={data.orders}
+              linkPos={linkPos}
+              today={page.today}
+              empty={`No orders${inPeriod || " yet"}.`}
+              emptyFiltered={summary.orders > 0 ? "No orders at this stage." : undefined}
+            />
+          </div>
+        </SectionCard>
+        <div className="flex min-w-0 flex-col gap-2">
+          <SectionCard title="Products" titleGap="none" className="min-w-0">
+            <div className="mt-3">
+              <SupplierLinesList list={data.lines} linkPos={linkPos} empty={`No order lines${inPeriod || " yet"}.`} />
+            </div>
+          </SectionCard>
+          <Footnote>One row per order line: the same product in several orders stays on separate rows.</Footnote>
+        </div>
 
         <SectionCard title="Supplier ledger" titleGap="none" className="min-w-0">
           <CardSubtitle>The whole statement, not limited to the period: payments, order debits and corrections, newest first, with the balance after each</CardSubtitle>
@@ -186,6 +170,6 @@ export function SupplierDetailScreen({
           first. Every order is counted here, finished ones too; the Payments per supplier report counts open orders only.
         </Footnote>
       </PageContainer>
-    </>
+    </SupplierDetailUrlProvider>
   );
 }
