@@ -1,11 +1,11 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { Callout, SectionCard } from "@/components/shared/cards";
-import { DataTable } from "@/components/shared/data-table";
-import { FilterChips } from "@/components/shared/filters";
+import { DataTable, LIST_PAGE_SIZES } from "@/components/shared/data-table";
+import { FilterChips, SearchInput } from "@/components/shared/filters";
 import { LegendSwatch, StackedBar, type StackedSegment } from "@/components/shared/progress";
 import { notInPrototype } from "@/components/shared/prototype";
 import { EmptyState } from "@/components/shared/states";
@@ -14,7 +14,7 @@ import { currencySymbol, formatINR, formatNumber, formatRate, formatShortDate } 
 import { cn } from "@/lib/utils";
 import type { Currency } from "@/types/domain";
 
-import { breakdownParts, convertPayments, costByTeam, type CostPartKey, shareOfTotal, type TeamCost } from "./cost-math";
+import { breakdownParts, convertPayments, costByTeam, type CostPartKey, searchOrders, shareOfTotal, type TeamCost } from "./cost-math";
 import type { LandedCostData, LandedCostRow } from "./data/queries";
 
 // 10 px cell padding, 13.5 px cell text and the column edges measured in 31_12_Landed_Cost.jpeg; Order takes the rest.
@@ -101,28 +101,32 @@ const VIEWS = [
 ];
 
 const PART_COLORS: Record<CostPartKey, StackedSegment["color"]> = { goods: "chart-1", seaFreight: "chart-3", duty: "chart-4", transport: "chart-2" };
-// "By order" is paged as Orders and Payments are; every order stays loaded (the KPIs, the By team view and the download
-// count them all), only the rows on screen are paged.
-const PAGE_SIZE = 10;
+// "By order" is paged as Orders and Payments are (10, 25 or 50 a page) and can be searched; every order stays loaded (the
+// KPIs, the By team view and the download count them all, whatever the search), only the rows on screen change.
 
 /**
  * Landed cost by order or by team, and the selected order's breakdown and goods payments. A row click selects the
  * order (the first row until then); the selection stays while other pages are turned to, so its breakdown stays below.
- * A supplier or team filter (a new page from the server) goes back to page 1. Per-item cost is not supported yet
- * (section 6.2), so "By item" stays a notice (D5).
+ * The search narrows "By order" to the orders whose PO, item or supplier contains it, in the browser (the loaded rows,
+ * no request); a selected order it hides gives way to the first match. A search, or a supplier or team filter (a new
+ * page from the server), goes back to page 1. Per-item cost is not supported yet (section 6.2), so "By item" stays a
+ * notice (D5).
  */
 export function LandedCostBody({ orders, teams, teamId, supplierId }: Pick<LandedCostData, "orders" | "teams" | "teamId" | "supplierId">) {
   const [view, setView] = useState("order");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(LIST_PAGE_SIZES[0]);
+  const [query, setQuery] = useState("");
   const filters = `${supplierId}|${teamId}`;
   const [seenFilters, setSeenFilters] = useState(filters);
   if (seenFilters !== filters) {
     setSeenFilters(filters);
     setPage(0);
   }
-  const pageIndex = Math.min(page, Math.max(0, Math.ceil(orders.length / PAGE_SIZE) - 1));
-  const selected = orders.find((row) => row.orderId === selectedId) ?? orders[0];
+  const shown = useMemo(() => searchOrders(orders, query), [orders, query]);
+  const pageIndex = Math.min(page, Math.max(0, Math.ceil(shown.length / pageSize) - 1));
+  const selected = shown.find((row) => row.orderId === selectedId) ?? shown[0];
   const byTeam = view === "team";
 
   return (
@@ -156,18 +160,39 @@ export function LandedCostBody({ orders, teams, teamId, supplierId }: Pick<Lande
             emptyState={<EmptyState title="No goods stocked to a team yet." />}
           />
         ) : (
-          <DataTable
-            columns={orderColumns}
-            data={orders}
-            getRowId={(row) => row.orderId}
-            density="tall"
-            className="mt-0.5"
-            variant="plain"
-            selectedRowId={selected?.orderId}
-            onRowClick={(row) => setSelectedId(row.orderId)}
-            emptyState={<EmptyState title="No costs recorded yet." description="Orders appear here once a payment or a charge is entered." />}
-            pagination={{ pageSize: PAGE_SIZE, itemLabel: "orders", pageIndex, onPageChange: setPage }}
-          />
+          <>
+            {orders.length ? (
+              <SearchInput
+                size="sm"
+                label="Search PO, item or supplier"
+                placeholder="Search PO, item or supplier"
+                value={query}
+                onValueChange={(value) => {
+                  setQuery(value);
+                  setPage(0);
+                }}
+                className="mt-3 mb-2 w-full sm:w-[280px]"
+              />
+            ) : null}
+            <DataTable
+              columns={orderColumns}
+              data={shown}
+              getRowId={(row) => row.orderId}
+              density="tall"
+              className="mt-0.5"
+              variant="plain"
+              selectedRowId={selected?.orderId}
+              onRowClick={(row) => setSelectedId(row.orderId)}
+              emptyState={
+                orders.length ? (
+                  <EmptyState title="No orders match this search." description="Search by PO number, item or supplier." />
+                ) : (
+                  <EmptyState title="No costs recorded yet." description="Orders appear here once a payment or a charge is entered." />
+                )
+              }
+              pagination={{ pageSize, itemLabel: "orders", pageIndex, onPageChange: setPage, pageSizeOptions: LIST_PAGE_SIZES, onPageSizeChange: setPageSize }}
+            />
+          </>
         )}
       </SectionCard>
       {selected ? (

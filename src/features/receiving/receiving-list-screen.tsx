@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
 import { KpiCard, KpiRow } from "@/components/shared/cards";
-import { DataTable } from "@/components/shared/data-table";
+import { DataTable, LIST_PAGE_SIZES } from "@/components/shared/data-table";
 import { FilterChips, FilterSelect, SearchInput } from "@/components/shared/filters";
 import { PoLink } from "@/components/shared/po-link";
 import { StatusPill } from "@/components/shared/status-pill";
@@ -84,9 +84,8 @@ function DeleteReceipt({ row, onlyReceipt, canApprove }: { row: ReceiptRow; only
   );
 }
 
-// The list's page size, as on Orders and Payments: every receipt stays loaded (search, KPIs and the download use them
-// all); only the rows on screen are paged.
-const PAGE_SIZE = 10;
+// Paged as Orders and Payments are (10, 25 or 50 a page): every receipt stays loaded (search, KPIs and the download use
+// them all); only the rows on screen are paged.
 
 const CHIPS = [
   { value: ALL, label: "All" },
@@ -143,12 +142,13 @@ export function ReceivingListScreen({ data }: { data: ReceivingListData }) {
   const [filters, setFilters] = useState<ReceiptFilters>({ query: "", office: ALL, supplier: ALL, state: ALL });
   // Kept here, not in the table, so the refresh after a Delete keeps the page; a filter change goes back to page 1.
   const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(LIST_PAGE_SIZES[0]);
   const set = (patch: Partial<ReceiptFilters>) => {
     setFilters((current) => ({ ...current, ...patch }));
     setPage(0);
   };
   const rows = useMemo(() => filterReceipts(data.receipts, filters), [data.receipts, filters]);
-  const pageIndex = Math.min(page, Math.max(0, Math.ceil(rows.length / PAGE_SIZE) - 1));
+  const pageIndex = Math.min(page, Math.max(0, Math.ceil(rows.length / pageSize) - 1));
   const columns = useMemo(() => {
     // Counted over every receipt, not the filtered rows: an order's other receipts stay even when hidden.
     const receiptsOf = new Map<string, number>();
@@ -235,7 +235,7 @@ export function ReceivingListScreen({ data }: { data: ReceivingListData }) {
           size="sm"
           header="tall"
           emptyState={data.receipts.length ? "No receipts match these filters." : "No receipts yet."}
-          pagination={{ pageSize: PAGE_SIZE, itemLabel: "receipts", pageIndex, onPageChange: setPage }}
+          pagination={{ pageSize, itemLabel: "receipts", pageIndex, onPageChange: setPage, pageSizeOptions: LIST_PAGE_SIZES, onPageSizeChange: setPageSize }}
         />
       </PageContainer>
     </>

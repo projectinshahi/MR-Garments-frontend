@@ -2,6 +2,13 @@ import type { LandedCostData, LandedCostRow } from "./data/queries";
 
 const sum = <T>(rows: T[], pick: (row: T) => number) => rows.reduce((total, row) => total + pick(row), 0);
 
+/** The orders whose PO, main item or supplier contains the search text (any case); every order for an empty search. */
+export function searchOrders(rows: LandedCostRow[], query: string) {
+  const q = query.trim().toLowerCase();
+  if (!q) return rows;
+  return rows.filter((r) => r.po.toLowerCase().includes(q) || r.item.toLowerCase().includes(q) || r.supplier.name.toLowerCase().includes(q));
+}
+
 /** Share of the total per part, to one decimal place ("71.2%"). */
 export function shareOfTotal(values: number[]) {
   const total = sum(values, (value) => value);

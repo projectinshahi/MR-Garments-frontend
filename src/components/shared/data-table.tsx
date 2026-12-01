@@ -54,7 +54,12 @@ type DataTablePagination = {
   pageIndex?: number;
   /** Offers a "Rows per page" select with these sizes (the Suppliers list: 5, 10, 25, 50); the page goes back to 1 on a change. */
   pageSizeOptions?: number[];
+  /** Required with pageSizeOptions when the caller owns the page (`pageIndex`): called with the size chosen. */
+  onPageSizeChange?: (pageSize: number) => void;
 };
+
+/** The big lists' sizes (Receiving, Warehouse, Landed cost): 10 by default. Every row stays loaded; only the screen is paged. */
+export const LIST_PAGE_SIZES = [10, 25, 50];
 
 type DataTableProps<TData, TValue> = {
   columns: ColumnDef<TData, TValue>[];
@@ -298,8 +303,10 @@ function DataTablePager<TData>({ table, pagination }: { table: TanstackTable<TDa
             <select
               value={pageSize}
               onChange={(event) => {
-                table.setPageSize(Number(event.target.value));
+                const size = Number(event.target.value);
+                table.setPageSize(size);
                 table.setPageIndex(0);
+                pagination.onPageSizeChange?.(size);
                 pagination.onPageChange?.(0);
               }}
               className="bg-transparent text-sm font-bold text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"

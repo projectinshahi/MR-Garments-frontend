@@ -50,6 +50,11 @@ test("Receiving, Warehouse and Landed cost: 10 rows a page, totals from every ro
     await expect(pager(page).getByRole("button", { name: "Page 2", exact: true })).toHaveAttribute("aria-current", "page");
     await expect(pager(page).getByText(new RegExp(`^Showing 11 to \\d+ of ${receipts.length} receipts$`))).toBeVisible();
     await expect(kpi(page, "Partly received")).toHaveText(partly!);
+    // Rows per page: 25 goes back to page 1 with up to 25 rows; the KPIs stay.
+    await pager(page).getByRole("combobox", { name: /Rows per page/ }).selectOption("25");
+    await expect(pager(page).getByText(`Showing 1 to ${Math.min(25, receipts.length)} of ${receipts.length} receipts`)).toBeVisible();
+    await expect(bodyRows(page)).toHaveCount(Math.min(25, receipts.length));
+    await expect(kpi(page, "Partly received")).toHaveText(partly!);
     const last = receipts.at(-1)!;
     await page.getByRole("searchbox", { name: "Search PO or supplier" }).fill(last.po);
     await expect(pager(page).getByText(/^Showing 1 to \d+ of \d+ receipts$/)).toBeVisible();
@@ -86,6 +91,22 @@ test("Receiving, Warehouse and Landed cost: 10 rows a page, totals from every ro
     await pager(page).getByRole("button", { name: "Page 1", exact: true }).click();
     await expect(breakdown).toBeVisible();
     await expect(kpi(page, "Total landed cost, finished orders")).toHaveText(kpiText!);
+  });
+
+  await test.step("Landed cost: the search narrows the orders in the browser; KPIs stay; no request", async () => {
+    const kpiText = await kpi(page, "Total landed cost, finished orders").textContent();
+    const po = (await bodyRows(page).nth(3).getByRole("button").first().textContent())!;
+    const { trips, stop } = serverTrips(page);
+    await page.getByRole("searchbox", { name: "Search PO, item or supplier" }).fill(po);
+    await expect(bodyRows(page).filter({ hasText: po }).first()).toBeVisible();
+    await expect(pager(page).getByText(/^Showing 1 to \d+ of \d+ orders$/)).toBeVisible();
+    // The first match is selected when the search hides the selected order.
+    await expect(page.getByRole("heading", { level: 2, name: new RegExp(`^${po.replace(/[-.]/g, "\\$&")}`) })).toBeVisible();
+    await expect(kpi(page, "Total landed cost, finished orders")).toHaveText(kpiText!);
+    await page.getByRole("searchbox", { name: "Search PO, item or supplier" }).fill("no order is called this");
+    await expect(page.getByText("No orders match this search.")).toBeVisible();
+    stop();
+    expect(trips).toEqual({ renders: 0, api: [] });
   });
 });
 

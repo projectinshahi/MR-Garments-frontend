@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "@/components/layout/navigation-progress";
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
 import { CardNote, KpiCard, KpiRow, SectionCard } from "@/components/shared/cards";
-import { DataTable } from "@/components/shared/data-table";
+import { DataTable, LIST_PAGE_SIZES } from "@/components/shared/data-table";
 import { FilterSelect, SearchInput } from "@/components/shared/filters";
 import { StatusPill } from "@/components/shared/status-pill";
 import { Button } from "@/components/ui/button";
@@ -26,9 +26,8 @@ type Totals = ReturnType<typeof summarizeReceipts>;
 type Team = WarehouseList["teams"][number];
 
 const LAST_30_DAYS = "30d";
-// The table's page size, as on Orders and Payments: every row stays loaded (the totals row and the KPIs count them all,
-// as does the download); only the rows on screen are paged.
-const PAGE_SIZE = 10;
+// The table is paged (10, 25 or 50 a page) as Orders and Payments are: every row stays loaded (the totals row and the
+// KPIs count them all, as does the download); only the rows on screen are paged.
 // Measured from the reference for its three teams; more teams share the remaining width.
 const TEAM_WIDTHS = ["w-[73.5px]", "w-[105.5px]", "w-[78.5px]"];
 
@@ -242,6 +241,7 @@ export function WarehouseListScreen({ data }: { data: WarehouseListData }) {
   const [filters, setFilters] = useState<ReceiptFilters>({ query: "", warehouse: data.warehouses[0]?.id ?? ALL, team: ALL });
   // Kept here, not in the table, so the refresh after a Delete keeps the page; a filter change goes back to page 1.
   const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(LIST_PAGE_SIZES[0]);
   const set = (patch: Partial<ReceiptFilters>) => {
     setFilters((current) => ({ ...current, ...patch }));
     setPage(0);
@@ -261,7 +261,7 @@ export function WarehouseListScreen({ data }: { data: WarehouseListData }) {
   }, [data.rows]);
   // Built again only when the totals change, so a page turn or a re-render keeps TanStack's rows and cells.
   const columns = useMemo(() => columnsFor(teams, totals, showCosts, canDelete, byReceipt), [teams, totals, showCosts, canDelete, byReceipt]);
-  const pageIndex = Math.min(page, Math.max(0, Math.ceil(rows.length / PAGE_SIZE) - 1));
+  const pageIndex = Math.min(page, Math.max(0, Math.ceil(rows.length / pageSize) - 1));
 
   return (
     <>
@@ -344,7 +344,7 @@ export function WarehouseListScreen({ data }: { data: WarehouseListData }) {
           header="tall"
           density="loose"
           emptyState={data.rows.length ? "No items match these filters." : "Nothing has been received into stock yet."}
-          pagination={{ pageSize: PAGE_SIZE, itemLabel: "items", pageIndex, onPageChange: setPage }}
+          pagination={{ pageSize, itemLabel: "items", pageIndex, onPageChange: setPage, pageSizeOptions: LIST_PAGE_SIZES, onPageSizeChange: setPageSize }}
         />
         <p className="mt-[2px] text-[12.5px] leading-5 text-muted-foreground">
           Cost per piece is shown to management only. Warehouse staff see quantities.

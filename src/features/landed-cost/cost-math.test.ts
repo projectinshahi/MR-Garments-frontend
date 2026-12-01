@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { breakdownParts, convertPayments, costByTeam, listPos, shareOfTotal } from "./cost-math";
+import { breakdownParts, convertPayments, costByTeam, listPos, searchOrders, shareOfTotal } from "./cost-math";
 import type { LandedCostRow } from "./data/queries";
 
 const row = (partial: Partial<LandedCostRow>): LandedCostRow => ({
@@ -94,5 +94,18 @@ describe("landed cost math (31_12_Landed_Cost.jpeg)", () => {
     expect(listPos(["PO-2028", "PO-2019"])).toBe("PO-2028 and PO-2019");
     expect(listPos(["PO-1", "PO-2", "PO-3"])).toBe("PO-1, PO-2 and PO-3");
     expect(listPos(["PO-1", "PO-2", "PO-3", "PO-4", "PO-5"])).toBe("PO-1, PO-2 and 3 more");
+  });
+
+  it("search: PO, main item or supplier, any case, trimmed; an empty search keeps every order (same array)", () => {
+    const rows = [
+      row({ orderId: "a", po: "PO-2028" }),
+      row({ orderId: "b", po: "PO-11218", item: "Cotton shirts", supplier: { id: "s2", name: "Foshan Garments" } }),
+    ];
+    expect(searchOrders(rows, "  ")).toBe(rows);
+    expect(searchOrders(rows, "po-112").map((r) => r.orderId)).toEqual(["b"]);
+    expect(searchOrders(rows, "DENIM").map((r) => r.orderId)).toEqual(["a"]);
+    expect(searchOrders(rows, " foshan ").map((r) => r.orderId)).toEqual(["b"]);
+    expect(searchOrders(rows, "PO-")).toHaveLength(2);
+    expect(searchOrders(rows, "nothing")).toEqual([]);
   });
 });

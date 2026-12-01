@@ -89,6 +89,23 @@ describe("DataTable", () => {
     expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
   });
 
+  it("with the page owned by the caller, Rows per page reports the size and page 1; the caller's size is drawn", async () => {
+    const many = Array.from({ length: 60 }, (_, i) => ({ id: String(i), name: `Row ${i + 1}`, qty: i }));
+    const onPageChange = vi.fn();
+    const onPageSizeChange = vi.fn();
+    const pagination = { itemLabel: "receipts", pageSizeOptions: [10, 25, 50], onPageChange, onPageSizeChange };
+    const { rerender } = render(<DataTable columns={columns} data={many} pagination={{ ...pagination, pageSize: 10, pageIndex: 2 }} />);
+    expect(screen.getByText("Showing 21 to 30 of 60 receipts")).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: /Rows per page/ }), "25");
+    expect(onPageSizeChange).toHaveBeenCalledWith(25);
+    expect(onPageChange).toHaveBeenLastCalledWith(0);
+    rerender(<DataTable columns={columns} data={many} pagination={{ ...pagination, pageSize: 25, pageIndex: 0 }} />);
+    expect(screen.getByText("Showing 1 to 25 of 60 receipts")).toBeInTheDocument();
+    expect(bodyNames()).toHaveLength(25);
+    // The footer totals come from the column definitions (every row), not the page.
+    expect(within(screen.getAllByRole("rowgroup")[2]!).getByText("100")).toBeInTheDocument();
+  });
+
   it("marks the selected row and reports row clicks", async () => {
     const onRowClick = vi.fn();
     render(<DataTable columns={columns} data={rows} getRowId={(r) => r.id} selectedRowId="2" onRowClick={onRowClick} />);
