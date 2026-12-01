@@ -2,7 +2,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { DownloadBar, NeutralPageSkeleton, PageError, PageSkeleton, Table } from "@/components/shared/page-skeleton";
+import { PageError } from "@/components/shared/page-error";
+import { DownloadBar, NeutralPageSkeleton, PageSkeleton, Table } from "@/components/shared/page-skeleton";
 
 describe("PageSkeleton", () => {
   it("draws the real title at once and marks the body busy, revealed after a delay", () => {

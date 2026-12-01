@@ -1,6 +1,5 @@
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
 import { KpiRow } from "@/components/shared/cards";
-import { ErrorState } from "@/components/shared/states";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
@@ -161,17 +160,5 @@ export function Table({ rows, row = 53, head = 39, foot = false, pager = false, 
         </div>
       ) : null}
     </div>
-  );
-}
-
-/** A route's error state under its real header, with Try again (error.tsx). */
-export function PageError({ title, parent, retry }: { title: React.ReactNode; parent?: { label: string; href: string }; retry: () => void }) {
-  return (
-    <>
-      <PageHeader title={title} parent={parent} />
-      <PageContainer>
-        <ErrorState description="This page failed to load." onRetry={retry} />
-      </PageContainer>
-    </>
   );
 }
