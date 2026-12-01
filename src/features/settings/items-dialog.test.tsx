@@ -7,7 +7,8 @@ import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { ItemRow, UnitRow } from "@/lib/api/types";
 
-import { ItemDialog, itemSchema, MESSAGES } from "./items-dialog";
+import { ItemDialog, MESSAGES } from "./items-dialog";
+import { itemSchema } from "./items-form";
 
 const nav = vi.hoisted(() => ({ query: "dialog=add", router: { refresh: vi.fn() } }));
 vi.mock("next/navigation", () => ({

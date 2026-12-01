@@ -1,32 +1,14 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
+import dynamic from "next/dynamic";
 
-import { NativeSelect, RequiredMark } from "@/components/shared/form";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { apiClient } from "@/lib/api/client";
-import type { CreateShippingAgentBody, ShippingAgentResponse, ShippingAgentRow, UpdateShippingAgentBody } from "@/lib/api/types";
+import { DialogBodyLoading, usePreloadWhenIdle } from "@/components/shared/lazy-dialog";
+import type { ShippingAgentRow } from "@/lib/api/types";
 import { formatNumber } from "@/lib/formatters";
-import { cn } from "@/lib/utils";
 
-import {
-  addHref,
-  DeactivateConfirm,
-  type Deletable,
-  fieldClass,
-  labelClass,
-  orDash,
-  setApiErrors,
-  SettingsDialog,
-  SettingsDialogFooter,
-  useSettingsDialog,
-} from "./settings-dialog";
+import { addHref, type Deletable, orDash, SettingsDialog, useSettingsDialog } from "./settings-dialog";
 
-const DEACTIVATE_NOTE = "It won't appear when a container is loaded. Containers that already use it keep it.";
+export const DEACTIVATE_NOTE = "It won't appear when a container is loaded. Containers that already use it keep it.";
 
 /** The shipping agent as its Delete sees it: the edit dialog's and the table row's. */
 export const shippingAgentDeletable = (row: ShippingAgentRow): Deletable => ({
@@ -50,18 +32,9 @@ export const ADD_SHIPPING_AGENT_HREF = addHref(PATH);
 export const SHIPPING_AGENT_ADDED = "Shipping agent added";
 export const SHIPPING_AGENT_SAVED = "Shipping agent saved";
 
-const STATUSES = ["Active", "Inactive"] as const;
-/** The POST / PATCH /shipping-agents body. Only the name is required; the API keeps text to 200 characters. */
-const agentSchema = z.object({
-  name: z.string().trim().min(1, "Enter the shipping agent name."),
-  contactPerson: z.string().trim(),
-  phone: z.string().trim(),
-  officeCity: z.string().trim(),
-  status: z.enum(STATUSES),
-});
-type AgentValues = z.infer<typeof agentSchema>;
-const EMPTY: AgentValues = { name: "", contactPerson: "", phone: "", officeCity: "", status: "Active" };
-const MAX = 200;
+// The form (zod, react-hook-form) loads on demand: when the browser is idle, or on hover or focus of the Add link.
+export const loadShippingAgentForm = () => import("./shipping-agents-form");
+const ShippingAgentForm = dynamic(() => loadShippingAgentForm().then((m) => m.ShippingAgentForm), { loading: DialogBodyLoading });
 
 /**
  * Add shipping agent at ?dialog=add, Edit shipping agent at ?dialog=edit&id=<id> (read with useSearchParams, so render
@@ -70,6 +43,7 @@ const MAX = 200;
  */
 export function ShippingAgentDialog({ agents }: { agents: ShippingAgentRow[] }) {
   const { open, id, close, saved } = useSettingsDialog(PATH);
+  usePreloadWhenIdle(loadShippingAgentForm);
   const agent = open === "edit" ? agents.find((row) => row.id === id) : undefined;
   return (
     <SettingsDialog
@@ -81,90 +55,5 @@ export function ShippingAgentDialog({ agents }: { agents: ShippingAgentRow[] }) 
       {/* Keyed, so moving to another row's URL (back/forward) never saves one row's values over another. */}
       <ShippingAgentForm key={agent?.id ?? "add"} agent={agent} onCancel={close} onSaved={saved} />
     </SettingsDialog>
-  );
-}
-
-function ShippingAgentForm({ agent, onCancel, onSaved }: { agent?: ShippingAgentRow; onCancel: () => void; onSaved: (message: string) => void }) {
-  // The row's id and active containers aren't form fields: the schema drops them.
-  const { register, handleSubmit, setError, formState } = useForm({ resolver: zodResolver(agentSchema), defaultValues: agent ?? EMPTY });
-  const nameError = formState.errors.name;
-  // The values waiting for the deactivate confirmation.
-  const [confirming, setConfirming] = useState<AgentValues | null>(null);
-
-  async function save({ status, ...details }: AgentValues) {
-    try {
-      if (agent) await apiClient.patch<ShippingAgentResponse>(`/shipping-agents/${agent.id}`, { ...details, status } satisfies UpdateShippingAgentBody);
-      else await apiClient.post<ShippingAgentResponse>("/shipping-agents", details satisfies CreateShippingAgentBody);
-    } catch (error) {
-      // The empty or duplicate name under Shipping agent name, focused, values kept. Other failures toast.
-      setConfirming(null);
-      setApiErrors(error, setError);
-      return;
-    }
-    onSaved(agent ? SHIPPING_AGENT_SAVED : SHIPPING_AGENT_ADDED);
-  }
-
-  const submit = (values: AgentValues) => (agent?.status === "Active" && values.status === "Inactive" ? setConfirming(values) : save(values));
-
-  return (
-    <>
-      <form noValidate onSubmit={handleSubmit(submit)} className="mt-[14px]">
-        <div className="grid gap-x-4 gap-y-[14px] sm:grid-cols-3">
-          <Field className={cn(fieldClass, "sm:col-span-2")} data-invalid={!!nameError}>
-            <FieldLabel htmlFor="agent-name" className={labelClass}>
-              Shipping agent name <RequiredMark />
-            </FieldLabel>
-            <Input id="agent-name" required maxLength={MAX} aria-invalid={!!nameError} size="sm" {...register("name")} />
-            <FieldError errors={[nameError]} />
-          </Field>
-          <Field className={fieldClass}>
-            <FieldLabel htmlFor="agent-city" className={labelClass}>
-              Office city
-            </FieldLabel>
-            <Input id="agent-city" maxLength={MAX} size="sm" {...register("officeCity")} />
-          </Field>
-          <Field className={fieldClass}>
-            <FieldLabel htmlFor="agent-contact" className={labelClass}>
-              Contact person
-            </FieldLabel>
-            <Input id="agent-contact" maxLength={MAX} size="sm" {...register("contactPerson")} />
-          </Field>
-          <Field className={fieldClass}>
-            <FieldLabel htmlFor="agent-phone" className={labelClass}>
-              Phone
-            </FieldLabel>
-            <Input id="agent-phone" type="tel" maxLength={MAX} size="sm" {...register("phone")} />
-          </Field>
-          {agent && (
-            <Field className={fieldClass}>
-              <FieldLabel htmlFor="agent-status" className={labelClass}>
-                Status
-              </FieldLabel>
-              <NativeSelect size="sm" id="agent-status" {...register("status")}>
-                {STATUSES.map((status) => (
-                  <option key={status}>{status}</option>
-                ))}
-              </NativeSelect>
-            </Field>
-          )}
-        </div>
-        <SettingsDialogFooter
-          onCancel={onCancel}
-          submitLabel="Save shipping agent"
-          submitting={formState.isSubmitting}
-          remove={
-            agent && shippingAgentDeletable(agent)
-          }
-        />
-      </form>
-      <DeactivateConfirm
-        open={!!confirming}
-        name={agent?.name ?? ""}
-        noun="shipping agent"
-        note={DEACTIVATE_NOTE}
-        onConfirm={() => save(confirming!)}
-        onCancel={() => setConfirming(null)}
-      />
-    </>
   );
 }
