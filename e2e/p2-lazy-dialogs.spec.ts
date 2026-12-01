@@ -8,14 +8,17 @@ import { expect, test } from "./live-api";
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
-/** Holds back the chunk whose code contains `marker` (a dialog's form) for `ms`, so a click lands before it arrives. */
-async function delayChunk(page: Page, marker: string, ms: number) {
+/** Holds back every chunk whose code contains `marker` (a dialog's form) until `release` is called. */
+async function holdChunk(page: Page, marker: string) {
+  let release!: () => void;
+  const released = new Promise<void>((resolve) => (release = resolve));
   await page.route("**/_next/static/chunks/*.js", async (route) => {
     const response = await route.fetch();
     const body = await response.text();
-    if (body.includes(marker)) await new Promise((resolve) => setTimeout(resolve, ms));
+    if (body.includes(marker)) await released;
     await route.fulfill({ response, body });
   });
+  return release;
 }
 
 test("Record payment: focus lands on Supplier and goes back to the button on Escape", async ({ page }) => {
@@ -30,13 +33,16 @@ test("Record payment: focus lands on Supplier and goes back to the button on Esc
 });
 
 test("Record payment opened before its form has loaded: a spinner, then focus moves to Supplier", async ({ page }) => {
-  await delayChunk(page, "payment-supplier", 3000);
-  await page.goto("/payments");
+  const release = await holdChunk(page, "payment-supplier");
+  // The frame's goto: the page's waits for network idle, which the held chunk never allows.
+  await page.mainFrame().goto("/payments");
   await page.getByRole("button", { name: "+ Record payment", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Record payment" });
   await expect(dialog.getByRole("status", { name: "Loading" })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Close" })).toBeFocused();
-  await expect(dialog.getByRole("combobox", { name: "Supplier" })).toBeFocused({ timeout: 10_000 });
+  release();
+  await expect(dialog.getByRole("combobox", { name: "Supplier" })).toBeFocused();
+  await expect(dialog.getByRole("status", { name: "Loading" })).toHaveCount(0);
 });
 
 test("Settings: Add and Edit open in place with no server request; a ?dialog= link opens on a full load", async ({ page }) => {
