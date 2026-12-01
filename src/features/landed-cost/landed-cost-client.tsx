@@ -101,14 +101,27 @@ const VIEWS = [
 ];
 
 const PART_COLORS: Record<CostPartKey, StackedSegment["color"]> = { goods: "chart-1", seaFreight: "chart-3", duty: "chart-4", transport: "chart-2" };
+// "By order" is paged as Orders and Payments are; every order stays loaded (the KPIs, the By team view and the download
+// count them all), only the rows on screen are paged.
+const PAGE_SIZE = 10;
 
 /**
  * Landed cost by order or by team, and the selected order's breakdown and goods payments. A row click selects the
- * order (the first row until then). Per-item cost is not supported yet (section 6.2), so "By item" stays a notice (D5).
+ * order (the first row until then); the selection stays while other pages are turned to, so its breakdown stays below.
+ * A supplier or team filter (a new page from the server) goes back to page 1. Per-item cost is not supported yet
+ * (section 6.2), so "By item" stays a notice (D5).
  */
-export function LandedCostBody({ orders, teams, teamId }: Pick<LandedCostData, "orders" | "teams" | "teamId">) {
+export function LandedCostBody({ orders, teams, teamId, supplierId }: Pick<LandedCostData, "orders" | "teams" | "teamId" | "supplierId">) {
   const [view, setView] = useState("order");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
+  const filters = `${supplierId}|${teamId}`;
+  const [seenFilters, setSeenFilters] = useState(filters);
+  if (seenFilters !== filters) {
+    setSeenFilters(filters);
+    setPage(0);
+  }
+  const pageIndex = Math.min(page, Math.max(0, Math.ceil(orders.length / PAGE_SIZE) - 1));
   const selected = orders.find((row) => row.orderId === selectedId) ?? orders[0];
   const byTeam = view === "team";
 
@@ -153,6 +166,7 @@ export function LandedCostBody({ orders, teams, teamId }: Pick<LandedCostData, "
             selectedRowId={selected?.orderId}
             onRowClick={(row) => setSelectedId(row.orderId)}
             emptyState={<EmptyState title="No costs recorded yet." description="Orders appear here once a payment or a charge is entered." />}
+            pagination={{ pageSize: PAGE_SIZE, itemLabel: "orders", pageIndex, onPageChange: setPage }}
           />
         )}
       </SectionCard>

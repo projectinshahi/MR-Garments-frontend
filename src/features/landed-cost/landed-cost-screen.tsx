@@ -65,7 +65,7 @@ export function LandedCostScreen({ data }: { data: LandedCostData }) {
             sub={kpis.estimatePos.length ? `${listPos(kpis.estimatePos)}${waiting}` : "every order is final"}
           />
         </KpiRow>
-        <LandedCostBody orders={data.orders} teams={data.teams} teamId={data.teamId} />
+        <LandedCostBody orders={data.orders} teams={data.teams} teamId={data.teamId} supplierId={data.supplierId} />
       </PageContainer>
     </>
   );

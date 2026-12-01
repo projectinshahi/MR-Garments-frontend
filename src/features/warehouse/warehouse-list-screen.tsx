@@ -2,7 +2,7 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { useNavigate } from "@/components/layout/navigation-progress";
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
@@ -26,6 +26,9 @@ type Totals = ReturnType<typeof summarizeReceipts>;
 type Team = WarehouseList["teams"][number];
 
 const LAST_30_DAYS = "30d";
+// The table's page size, as on Orders and Payments: every row stays loaded (the totals row and the KPIs count them all,
+// as does the download); only the rows on screen are paged.
+const PAGE_SIZE = 10;
 // Measured from the reference for its three teams; more teams share the remaining width.
 const TEAM_WIDTHS = ["w-[73.5px]", "w-[105.5px]", "w-[78.5px]"];
 
@@ -44,8 +47,7 @@ function splitText(split: Record<string, number>, teams: Team[]) {
 const DeleteNote = () => <p>Payments, the trip and the clearing aren&apos;t affected.</p>;
 
 /** WH-4 of a stocked receipt, from one of its rows: the receipt covers every order in the trip, filtered out or not. */
-function DeleteStocked({ row, all, teams }: { row: WarehouseListRow; all: WarehouseListRow[]; teams: Team[] }) {
-  const mine = all.filter((r) => r.receiptId === row.receiptId);
+function DeleteStocked({ row, mine, teams }: { row: WarehouseListRow; mine: WarehouseListRow[]; teams: Team[] }) {
   const split: Record<string, number> = {};
   for (const r of mine) for (const [id, pieces] of Object.entries(r.teams)) split[id] = (split[id] ?? 0) + pieces;
   const pos = mine.map((r) => r.po).join(", ");
@@ -119,10 +121,17 @@ function DeleteDraft({ trip, teams }: { trip: Ready; teams: Team[] }) {
 }
 
 /**
- * Column widths measured from the reference; the totals row follows the rows shown. With Actions (canDelete, Management,
- * no reference; the table has no Status, so it comes last) the item gives up its fixed width so the table still fits.
+ * Column widths measured from the reference; the totals row counts every row the filters keep, on every page. With
+ * Actions (canDelete, Management, no reference; the table has no Status, so it comes last) the item gives up its fixed
+ * width so the table still fits.
  */
-const columnsFor = (teams: Team[], totals: Totals, showCosts: boolean, canDelete: boolean, all: WarehouseListRow[]): ColumnDef<WarehouseListRow>[] => [
+const columnsFor = (
+  teams: Team[],
+  totals: Totals,
+  showCosts: boolean,
+  canDelete: boolean,
+  byReceipt: Map<string, WarehouseListRow[]>,
+): ColumnDef<WarehouseListRow>[] => [
   { accessorKey: "receivedOn", header: "Received on", cell: ({ row }) => formatDate(row.original.receivedOn), footer: "Total", meta: { className: "w-[126px]" } },
   {
     accessorKey: "item",
@@ -173,7 +182,7 @@ const columnsFor = (teams: Team[], totals: Totals, showCosts: boolean, canDelete
           id: "actions",
           header: "Actions",
           meta: { className: `w-[72px] ${ACTIONS_COLUMN_CLASS}` },
-          cell: ({ row }) => <DeleteStocked row={row.original} all={all} teams={teams} />,
+          cell: ({ row }) => <DeleteStocked row={row.original} mine={byReceipt.get(row.original.receiptId) ?? [row.original]} teams={teams} />,
         } satisfies ColumnDef<WarehouseListRow>,
       ]
     : []),
@@ -231,10 +240,28 @@ export function WarehouseListScreen({ data }: { data: WarehouseListData }) {
   const { teams, ready, showCosts, canEnter, canDelete } = data;
   const navigate = useNavigate();
   const [filters, setFilters] = useState<ReceiptFilters>({ query: "", warehouse: data.warehouses[0]?.id ?? ALL, team: ALL });
-  const set = (patch: Partial<ReceiptFilters>) => setFilters((current) => ({ ...current, ...patch }));
-  const rows = filterReceipts(data.rows, filters);
+  // Kept here, not in the table, so the refresh after a Delete keeps the page; a filter change goes back to page 1.
+  const [page, setPage] = useState(0);
+  const set = (patch: Partial<ReceiptFilters>) => {
+    setFilters((current) => ({ ...current, ...patch }));
+    setPage(0);
+  };
+  const rows = useMemo(() => filterReceipts(data.rows, filters), [data.rows, filters]);
   const stock = summarizeReceipts(filterReceipts(data.rows, { query: "", warehouse: filters.warehouse, team: ALL }));
-  const totals = summarizeReceipts(rows);
+  const totals = useMemo(() => summarizeReceipts(rows), [rows]);
+  // Each stocked receipt's rows, found once (a per-row search of every row was n² on a long list).
+  const byReceipt = useMemo(() => {
+    const map = new Map<string, WarehouseListRow[]>();
+    for (const r of data.rows) {
+      const list = map.get(r.receiptId);
+      if (list) list.push(r);
+      else map.set(r.receiptId, [r]);
+    }
+    return map;
+  }, [data.rows]);
+  // Built again only when the totals change, so a page turn or a re-render keeps TanStack's rows and cells.
+  const columns = useMemo(() => columnsFor(teams, totals, showCosts, canDelete, byReceipt), [teams, totals, showCosts, canDelete, byReceipt]);
+  const pageIndex = Math.min(page, Math.max(0, Math.ceil(rows.length / PAGE_SIZE) - 1));
 
   return (
     <>
@@ -310,13 +337,14 @@ export function WarehouseListScreen({ data }: { data: WarehouseListData }) {
         </KpiRow>
 
         <DataTable
-          columns={columnsFor(teams, totals, showCosts, canDelete, data.rows)}
+          columns={columns}
           data={rows}
           getRowId={(r) => r.id}
           size="sm"
           header="tall"
           density="loose"
           emptyState={data.rows.length ? "No items match these filters." : "Nothing has been received into stock yet."}
+          pagination={{ pageSize: PAGE_SIZE, itemLabel: "items", pageIndex, onPageChange: setPage }}
         />
         <p className="mt-[2px] text-[12.5px] leading-5 text-muted-foreground">
           Cost per piece is shown to management only. Warehouse staff see quantities.

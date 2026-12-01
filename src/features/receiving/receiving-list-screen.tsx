@@ -84,6 +84,10 @@ function DeleteReceipt({ row, onlyReceipt, canApprove }: { row: ReceiptRow; only
   );
 }
 
+// The list's page size, as on Orders and Payments: every receipt stays loaded (search, KPIs and the download use them
+// all); only the rows on screen are paged.
+const PAGE_SIZE = 10;
+
 const CHIPS = [
   { value: ALL, label: "All" },
   { value: "partly", label: "Partly received" },
@@ -137,8 +141,14 @@ const columnsFor = (linkPos: boolean, receiptsOf: Map<string, number> | null, ca
 export function ReceivingListScreen({ data }: { data: ReceivingListData }) {
   const { kpis } = data;
   const [filters, setFilters] = useState<ReceiptFilters>({ query: "", office: ALL, supplier: ALL, state: ALL });
-  const set = (patch: Partial<ReceiptFilters>) => setFilters((current) => ({ ...current, ...patch }));
-  const rows = filterReceipts(data.receipts, filters);
+  // Kept here, not in the table, so the refresh after a Delete keeps the page; a filter change goes back to page 1.
+  const [page, setPage] = useState(0);
+  const set = (patch: Partial<ReceiptFilters>) => {
+    setFilters((current) => ({ ...current, ...patch }));
+    setPage(0);
+  };
+  const rows = useMemo(() => filterReceipts(data.receipts, filters), [data.receipts, filters]);
+  const pageIndex = Math.min(page, Math.max(0, Math.ceil(rows.length / PAGE_SIZE) - 1));
   const columns = useMemo(() => {
     // Counted over every receipt, not the filtered rows: an order's other receipts stay even when hidden.
     const receiptsOf = new Map<string, number>();
@@ -218,7 +228,15 @@ export function ReceivingListScreen({ data }: { data: ReceivingListData }) {
           <KpiCard size="xs" label="Short items this month" value="–" />
         </KpiRow>
 
-        <DataTable columns={columns} data={rows} getRowId={(r) => r.id} size="sm" header="tall" emptyState={data.receipts.length ? "No receipts match these filters." : "No receipts yet."} />
+        <DataTable
+          columns={columns}
+          data={rows}
+          getRowId={(r) => r.id}
+          size="sm"
+          header="tall"
+          emptyState={data.receipts.length ? "No receipts match these filters." : "No receipts yet."}
+          pagination={{ pageSize: PAGE_SIZE, itemLabel: "receipts", pageIndex, onPageChange: setPage }}
+        />
       </PageContainer>
     </>
   );
