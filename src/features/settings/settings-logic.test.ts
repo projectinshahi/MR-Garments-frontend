@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { suppliers } from "@/mocks/data/master";
 
 import { supplierDraft } from "./data/fixtures";
-import { averagePerPieceText, editRateProblem, exchangeRateProblem, exchangeRateText, filterRecords, itemPriceText, RATE_REQUIRED, supplierSchema, toSupplierBody } from "./settings-logic";
+import { averagePerPieceText, editRateProblem, exchangeRateProblem, exchangeRateText, filterRecords, itemPriceText, RATE_REQUIRED, toSupplierBody } from "./settings-logic";
+import { supplierSchema } from "./supplier-form";
 
 const search = (row: { name: string; contactPerson: string; phone: string }) => [row.name, row.contactPerson, row.phone];
 const names = (rows: { name: string }[]) => rows.map((row) => row.name);

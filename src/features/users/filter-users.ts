@@ -2,6 +2,9 @@ import type { RecordStatus, Role, User } from "@/types/domain";
 
 export const ALL = "all";
 
+/** What deactivating a user changes, in the confirmations on the list and the form (proposed wording, contract D3). */
+export const DEACTIVATE_NOTE = "They're signed out at once and can't sign in. Their name stays on everything they recorded.";
+
 export type UserStatusFilter = "active" | "inactive" | typeof ALL;
 
 export type UserFilters = {

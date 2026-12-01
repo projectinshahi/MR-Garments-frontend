@@ -29,7 +29,8 @@ import {
   SettingsDialogFooter,
   useSettingsDialog,
 } from "./settings-dialog";
-import { checkExchangeRate, editRateProblem, exchangeRateProblem, exchangeRateText, suggestSupplierCode, supplierFields, toSupplierBody, typedRate, type SupplierDraft } from "./settings-logic";
+import { checkExchangeRate, editRateProblem, exchangeRateProblem, exchangeRateText, suggestSupplierCode, toSupplierBody, typedRate } from "./settings-logic";
+import { supplierFields, type SupplierDraft } from "./supplier-form";
 
 const PATH = "/settings/suppliers";
 export const ADD_SUPPLIER_HREF = addHref(PATH);

@@ -16,8 +16,7 @@ import { cn } from "@/lib/utils";
 import type { Role, User } from "@/types/domain";
 
 import type { UsersListData } from "./data/queries";
-import { ALL, filterUsers, type UserFilters, type UserStatusFilter } from "./filter-users";
-import { DEACTIVATE_NOTE } from "./user-form";
+import { ALL, DEACTIVATE_NOTE, filterUsers, type UserFilters, type UserStatusFilter } from "./filter-users";
 
 const actionClass = "rounded-sm text-[13px] font-bold outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50";
 

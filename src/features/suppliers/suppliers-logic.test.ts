@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { suggestSupplierCode, supplierSchema } from "@/features/settings/settings-logic";
+import { suggestSupplierCode } from "@/features/settings/settings-logic";
+import { supplierSchema } from "@/features/settings/supplier-form";
 import type { SupplierRow } from "@/lib/api/types";
 
 import { countryCode } from "./countries";
