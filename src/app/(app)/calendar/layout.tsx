@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import type { RouteTab } from "@/components/layout/route-tabs";
 import { TodayPill } from "@/components/shared/cards";
 import { CalendarDownload } from "@/features/calendar/calendar-download";
+import { CalendarProvider } from "@/features/calendar/calendar-view";
 import { CalendarTabs, ParamSelect } from "@/features/calendar/controls";
 import { getCalendar } from "@/features/calendar/data/queries";
 import { supplierOptions } from "@/features/calendar/deliveries";
@@ -11,7 +12,8 @@ import { supplierOptions } from "@/features/calendar/deliveries";
 export const metadata: Metadata = { title: "Delivery Calendar" };
 
 // D6: every calendar view shows the Month, Week and List tabs, although the Month reference (18) has none. The tabs
-// and the Supplier select keep the URL filters (?supplier=, ?range=); see features/calendar/params.ts.
+// and the Supplier select keep the URL filters (?supplier=, ?range=); see features/calendar/params.ts. CAL-1 is loaded
+// here only: the views filter it by the URL on the client (features/calendar/calendar-view.tsx).
 const TABS: RouteTab[] = [
   { href: "/calendar", label: "Month", chip: "a" },
   { href: "/calendar/week", label: "Week", chip: "b" },
@@ -19,9 +21,10 @@ const TABS: RouteTab[] = [
 ];
 
 export default async function CalendarLayout({ children }: LayoutProps<"/calendar">) {
-  const { deliveries, today } = await getCalendar();
+  const data = await getCalendar();
+  const { deliveries, today } = data;
   return (
-    <>
+    <CalendarProvider data={data}>
       <PageHeader
         title="Delivery Calendar"
         actions={
@@ -37,6 +40,6 @@ export default async function CalendarLayout({ children }: LayoutProps<"/calenda
       />
       <CalendarTabs tabs={TABS} />
       {children}
-    </>
+    </CalendarProvider>
   );
 }

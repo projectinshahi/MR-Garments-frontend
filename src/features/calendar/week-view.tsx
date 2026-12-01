@@ -1,3 +1,5 @@
+"use client";
+
 import { format } from "date-fns";
 
 import { PageContainer } from "@/components/layout/page-header";
@@ -7,9 +9,13 @@ import { formatQty, formatShortDate } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 
 import { CalendarToolbar, STATUS_BG, STATUS_TEXT, WEEK_SWATCHES } from "./calendar-toolbar";
+import { useCalendarView } from "./calendar-view";
 import type { CalendarData } from "./data/queries";
 import { dueOn, isoDay, weekDays } from "./deliveries";
 import { filterDeliveries, readFilters, weekLinks, weekParam } from "./params";
+
+/** /calendar/week: the Week view of the layout's deliveries for the URL (render inside <Suspense>). */
+export const CalendarWeek = () => <WeekView {...useCalendarView()} />;
 
 /**
  * b Week (19_6.b_Week.jpeg): late banner and seven day columns of delivery cards. `?week=YYYY-MM-DD` picks the week

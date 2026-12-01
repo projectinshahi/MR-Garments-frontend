@@ -1,3 +1,5 @@
+"use client";
+
 import { format, isSameMonth, parseISO } from "date-fns";
 
 import { PageContainer } from "@/components/layout/page-header";
@@ -9,11 +11,15 @@ import { formatShortDate } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 
 import { CalendarToolbar, MONTH_SWATCHES, STATUS_BG, STATUS_TEXT } from "./calendar-toolbar";
+import { useCalendarView } from "./calendar-view";
 import type { CalendarData } from "./data/queries";
 import { deliveriesPerDay, dueOn, isoDay, lateBy, monthWeeks } from "./deliveries";
 import { filterDeliveries, monthLinks, monthParam, readFilters } from "./params";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/** /calendar: the Month view of the layout's deliveries for the URL (render inside <Suspense>). */
+export const CalendarMonth = () => <MonthView {...useCalendarView()} />;
 
 /**
  * a Month (18_6.a_Month.jpeg): month grid with PO chips, and the per-day and late cards. `?month=YYYY-MM` picks the

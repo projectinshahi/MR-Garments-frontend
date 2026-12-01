@@ -1,9 +1,7 @@
-import Link from "next/link";
-
-import { LinkPending } from "@/components/layout/navigation-progress";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+import { ParamLink } from "./controls";
 import type { DeliveryStatus } from "./data/queries";
 import type { PeriodLinks } from "./params";
 
@@ -25,8 +23,8 @@ const NAV = "size-[30px] p-0 text-base font-normal";
 
 /**
  * ‹ title › Today, with the status legend on the right: "October 2026", "28 Sep – 4 Oct 2026". When the period has no
- * delivery (for the chosen supplier), a line under it says so. The current period stays until the next is ready, so
- * each link reports to the progress bar.
+ * delivery (for the chosen supplier), a line under it says so. The links only change the URL (ParamLink): the view
+ * redraws the other period at once from the deliveries it holds.
  */
 export function CalendarToolbar({
   title,
@@ -49,19 +47,16 @@ export function CalendarToolbar({
   return (
     <div className={cn("flex flex-wrap items-center justify-between gap-x-4 gap-y-2", className)}>
       <div className="flex items-center gap-3">
-        <Link href={links.previous} aria-label={`Previous ${unit}`} className={buttonVariants({ variant: "outline", className: NAV })}>
+        <ParamLink href={links.previous} aria-label={`Previous ${unit}`} className={buttonVariants({ variant: "outline", className: NAV })}>
           <span aria-hidden>‹</span>
-          <LinkPending />
-        </Link>
+        </ParamLink>
         <h2 className="text-[19px] leading-6 font-bold">{title}</h2>
-        <Link href={links.next} aria-label={`Next ${unit}`} className={buttonVariants({ variant: "outline", className: NAV })}>
+        <ParamLink href={links.next} aria-label={`Next ${unit}`} className={buttonVariants({ variant: "outline", className: NAV })}>
           <span aria-hidden>›</span>
-          <LinkPending />
-        </Link>
-        <Link href={links.today} className={buttonVariants({ variant: "outline", size: "sm", className: "h-[30px] px-2.5" })}>
+        </ParamLink>
+        <ParamLink href={links.today} className={buttonVariants({ variant: "outline", size: "sm", className: "h-[30px] px-2.5" })}>
           Today
-          <LinkPending />
-        </Link>
+        </ParamLink>
       </div>
       <ul aria-label="Legend" className="flex flex-wrap items-center gap-x-3.5 text-sm text-muted-foreground">
         {LEGEND.map(({ status, label }) => (

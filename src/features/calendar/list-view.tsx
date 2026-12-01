@@ -11,9 +11,10 @@ import { StatusPill } from "@/components/shared/status-pill";
 import { formatQty, formatShortDate } from "@/lib/formatters";
 import type { Tone } from "@/types/domain";
 
+import { useCalendarView } from "./calendar-view";
 import { ParamSelect } from "./controls";
 import type { Delivery, DeliveryStatus } from "./data/queries";
-import { RANGE_OPTIONS } from "./params";
+import { filterDeliveries, RANGE_OPTIONS, readFilters } from "./params";
 
 const STATUS_TONE: Record<DeliveryStatus, Tone> = { late: "danger", "due-soon": "warning", "on-track": "success" };
 
@@ -42,8 +43,15 @@ const columnsFor = (linkOrders: boolean): ColumnDef<Delivery>[] => [
   },
 ];
 
+/** /calendar/list: the layout's deliveries for the URL's `?supplier=` and `?range=` (render inside <Suspense>). */
+export function CalendarList() {
+  const { today, deliveries, linkOrders, params } = useCalendarView();
+  const { supplier, range } = readFilters(params, deliveries);
+  return <ListView deliveries={filterDeliveries(deliveries, today, supplier, range)} filtered={supplier !== "all" || range !== "all"} linkOrders={linkOrders} />;
+}
+
 /**
- * c List (20_6.c_List.jpeg): the deliveries in due order, already filtered by the page on `?supplier=` and `?range=`
+ * c List (20_6.c_List.jpeg): the deliveries in due order, already filtered on `?supplier=` and `?range=`
  * (`filtered` says whether either is set), then client-side by the status chips.
  */
 export function ListView({ deliveries, filtered, linkOrders }: { deliveries: Delivery[]; filtered: boolean; linkOrders: boolean }) {

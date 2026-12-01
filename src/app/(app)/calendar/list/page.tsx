@@ -1,15 +1,12 @@
-import { getCalendar } from "@/features/calendar/data/queries";
-import { ListView } from "@/features/calendar/list-view";
-import { filterDeliveries, readFilters, toParams } from "@/features/calendar/params";
+import { Suspense } from "react";
 
-export default async function CalendarListPage({ searchParams }: PageProps<"/calendar/list">) {
-  const [{ today, deliveries, linkOrders }, search] = await Promise.all([getCalendar(), searchParams]);
-  const { supplier, range } = readFilters(toParams(search), deliveries);
+import { CalendarList } from "@/features/calendar/list-view";
+
+/** List view: the layout's deliveries, filtered on the client by the URL, so this page loads nothing itself. */
+export default function CalendarListPage() {
   return (
-    <ListView
-      deliveries={filterDeliveries(deliveries, today, supplier, range)}
-      filtered={supplier !== "all" || range !== "all"}
-      linkOrders={linkOrders}
-    />
+    <Suspense>
+      <CalendarList />
+    </Suspense>
   );
 }

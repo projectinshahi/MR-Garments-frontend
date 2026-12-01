@@ -1,8 +1,12 @@
-import { getCalendar } from "@/features/calendar/data/queries";
-import { MonthView } from "@/features/calendar/month-view";
-import { toParams } from "@/features/calendar/params";
+import { Suspense } from "react";
 
-export default async function CalendarMonthPage({ searchParams }: PageProps<"/calendar">) {
-  const [data, search] = await Promise.all([getCalendar(), searchParams]);
-  return <MonthView {...data} params={toParams(search)} />;
+import { CalendarMonth } from "@/features/calendar/month-view";
+
+/** Month view: the layout's deliveries, filtered on the client by the URL, so this page loads nothing itself. */
+export default function CalendarMonthPage() {
+  return (
+    <Suspense>
+      <CalendarMonth />
+    </Suspense>
+  );
 }
