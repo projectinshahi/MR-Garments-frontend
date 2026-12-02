@@ -1,8 +1,0 @@
-"use client";
-
-import { PageError } from "@/components/shared/page-error";
-
-// The page failed to load: its header stays, with Try again (retry) under it.
-export default function Error({ retry }: { error: Error & { digest?: string }; retry: () => void }) {
-  return <PageError title="Orders" retry={retry} />;
-}
