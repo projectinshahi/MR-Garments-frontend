@@ -161,7 +161,8 @@ function paymentsTable(currency: Currency, rows: HistoryPayment[]): Section {
       paymentStatus(p),
       p.voided ? p.voidReason || null : null,
       p.voided ? p.voidedAt : null,
-      p.voided ? (p.voidedBy ?? NOT_RECORDED) : null,
+      // The API sends "" when nobody was recorded (paymentView); the tab shows "Not recorded" then, and so does the file.
+      p.voided ? p.voidedBy || NOT_RECORDED : null,
       p.ledgerCredit,
       p.ledgerVoid,
       p.settlesNow.length ? p.settlesNow.map((share) => `${share.po} ${formatNumber(share.amount, 2)}`).join("; ") : p.voided ? null : "Available credit",

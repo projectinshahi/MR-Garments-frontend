@@ -102,7 +102,7 @@ describe("Payments tab download", () => {
     recordedAt: "2026-11-10T05:00:00.000Z",
     voided: false,
     voidedAt: null,
-    voidedBy: null,
+    voidedBy: "", // as the API sends it when nobody is recorded
     voidReason: "",
     held: false,
     source: "payment",

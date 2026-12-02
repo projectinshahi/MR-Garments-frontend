@@ -108,7 +108,8 @@ function SupplierOrdersCell({ row }: CellContext<SupplierRow, unknown>) {
           type="button"
           aria-expanded={open}
           aria-controls={id}
-          className="w-fit rounded-sm text-[12.5px] leading-[18px] font-bold text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
+          // A taller hit area (py-1 -my-1, same layout): a near miss on a phone would hit the row, which opens the supplier.
+          className="-my-1 w-fit rounded-sm py-1 text-[12.5px] leading-[18px] font-bold text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
           onClick={(event) => {
             event.stopPropagation();
             setOpen(!open);
