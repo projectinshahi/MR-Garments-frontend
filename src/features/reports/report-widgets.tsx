@@ -1,7 +1,8 @@
 "use client";
 
-import type { ColumnDef } from "@tanstack/react-table";
+import type { CellContext, ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
+import { useId, useState } from "react";
 
 import { LinkPending, useNavigate } from "@/components/layout/navigation-progress";
 import { DataTable } from "@/components/shared/data-table";
@@ -77,6 +78,41 @@ type SupplierRow = PaymentsPerSupplierReport["suppliers"][number];
 
 type Totals = PaymentsPerSupplierReport["totalsByCurrency"];
 
+/** How many of a row's open POs the Orders cell lists before "See more". */
+export const SHOWN_POS = 3;
+
+/**
+ * The Orders cell: the first POs, then "See more (+N)", which lists the rest in place, and "See less", which folds them
+ * back. The money columns take most of the row, so at 1440 px the POs wrap about one per line; three keep a supplier
+ * with many orders to a few lines. A module-level component, so its open state survives the table re-rendering, and a
+ * click on the button never opens the supplier's detail, as the rest of the row does.
+ */
+function SupplierOrdersCell({ row }: CellContext<SupplierRow, unknown>) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const pos = row.original.orders;
+  const more = pos.length - SHOWN_POS;
+  return (
+    <div className="flex flex-col gap-0.5 whitespace-normal">
+      <span id={id}>{(open || more <= 0 ? pos : pos.slice(0, SHOWN_POS)).join(", ")}</span>
+      {more > 0 ? (
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={id}
+          className="w-fit rounded-sm text-[12.5px] leading-[18px] font-bold text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
+          onClick={(event) => {
+            event.stopPropagation();
+            setOpen(!open);
+          }}
+        >
+          {open ? "See less" : `See more (+${formatNumber(more)})`}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 /**
  * Payments per supplier (37), with the totals row. A row per supplier and currency: its open orders' value, settled
  * and outstanding (the ledger's FIFO projection) and its signed ledger balance; each amount in its row's currency,
@@ -106,7 +142,7 @@ export function SupplierPaymentsTable({ rows, totals, query }: { rows: SupplierR
       ),
       footer: "Total",
     },
-    { id: "orders", header: "Orders", cell: ({ row }) => row.original.orders.join(", "), footer: `${orders} open order${orders === 1 ? "" : "s"}` },
+    { id: "orders", header: "Orders", cell: SupplierOrdersCell, footer: `${orders} open order${orders === 1 ? "" : "s"}` },
     {
       accessorKey: "orderValueCny",
       header: "Order value (received)",
