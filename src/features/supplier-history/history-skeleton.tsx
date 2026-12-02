@@ -2,10 +2,11 @@ import { PageContainer } from "@/components/layout/page-header";
 
 /** The shape of a history tab while its data loads: a filter row, a figures strip and table rows (no figures shown). */
 export function HistorySkeleton() {
-  const bar = "animate-pulse rounded-lg bg-muted motion-reduce:animate-none";
+  // Static shapes; the whole region pulses as one layer (one animation, not one per bar), and not with reduced motion.
+  const bar = "rounded-lg bg-muted";
   return (
     <PageContainer>
-      <div role="status" aria-label="Loading supplier history" className="flex flex-col gap-4">
+      <div role="status" aria-label="Loading supplier history" className="flex animate-pulse flex-col gap-4 motion-reduce:animate-none">
         <div className="flex flex-wrap gap-3">
           <div className={`${bar} h-10 w-64`} />
           <div className={`${bar} h-10 w-40`} />

@@ -98,7 +98,10 @@ export function TitleSkeleton() {
   return (
     <>
       <span className="sr-only">Loading…</span>
-      <Skeleton aria-hidden className={cn("inline-block h-5 w-48 align-middle", REVEAL)} />
+      {/* Static like the other shapes (only the busy body pulses); the wrapper fades it in with them. */}
+      <span aria-hidden className={cn("inline-block align-middle", REVEAL)}>
+        <Skeleton className="block h-5 w-48 animate-none" />
+      </span>
     </>
   );
 }

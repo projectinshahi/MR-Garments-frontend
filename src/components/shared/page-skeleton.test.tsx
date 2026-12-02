@@ -40,6 +40,9 @@ describe("PageSkeleton", () => {
     render(<NeutralPageSkeleton />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Loading…");
     expect(screen.getByRole("status", { name: "Loading page" })).toHaveAttribute("aria-busy", "true");
+    // The title's grey bar is static too (it pulsed, and kept pulsing with reduced motion): one pulsing layer only.
+    expect(document.querySelectorAll(".animate-pulse")).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 1 }).querySelector("[data-slot=skeleton]")).toHaveClass("animate-none");
   });
 
   it("an error keeps the page header and offers Try again", async () => {
