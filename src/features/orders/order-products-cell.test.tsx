@@ -107,7 +107,9 @@ describe("Orders list products", () => {
     const { user } = row([{ item: long, quantity: 1200, unit: "m" }, ...FOUR]);
     const name = screen.getByText(long);
     expect(name).toHaveAttribute("title", long);
-    expect(name).toHaveClass("line-clamp-2", "min-w-0", "whitespace-normal", "wrap-anywhere");
+    expect(name).toHaveClass("line-clamp-2", "min-w-[88px]", "whitespace-normal", "wrap-break-word");
+    // Not "anywhere": the table would size the column to one letter.
+    expect(name).not.toHaveClass("wrap-anywhere");
     const quantity = screen.getByText("· 1,200 m");
     expect(quantity).toHaveClass("shrink-0", "whitespace-nowrap");
     // Siblings in one row, so the name can never run over its quantity.

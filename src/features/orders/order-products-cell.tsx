@@ -29,10 +29,12 @@ export function OrderProductsCell({ order }: { order: ProductsSource }) {
     <div className="flex max-w-[190px] flex-col gap-0.5 leading-[18px]">
       {products.slice(0, SHOWN_PRODUCTS).map((product) => (
         // The table cell is nowrap, so a long name used to run past the column over the quantity and the next column.
-        // The name now wraps (at most two lines, even inside one long word; the full name in the tooltip) beside its
-        // quantity, which never shrinks or wraps.
+        // The name now wraps between words (at most two lines; the full name in the tooltip) beside its quantity, which
+        // never shrinks or wraps. break-word, not anywhere: the table sizes the column from its narrowest content, and
+        // "anywhere" makes that one letter wide (the names were cut to "D e." on a phone). The 88 px floor keeps a usual
+        // name ("Denim jeans", "Kids t-shirts") on one line, as before.
         <span key={`${product.item} ${product.unit}`} className="flex gap-1">
-          <span title={product.item} className="line-clamp-2 min-w-0 whitespace-normal wrap-anywhere">
+          <span title={product.item} className="line-clamp-2 min-w-[88px] whitespace-normal wrap-break-word">
             {product.item}
           </span>
           <span className="shrink-0 whitespace-nowrap text-muted-foreground tabular-nums">· {formatQty(product.quantity, product.unit)}</span>

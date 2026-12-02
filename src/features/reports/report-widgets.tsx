@@ -2,7 +2,7 @@
 
 import type { CellContext, ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
-import { useId, useState } from "react";
+import { Fragment, useId, useState } from "react";
 
 import { LinkPending, useNavigate } from "@/components/layout/navigation-progress";
 import { DataTable } from "@/components/shared/data-table";
@@ -94,7 +94,15 @@ function SupplierOrdersCell({ row }: CellContext<SupplierRow, unknown>) {
   const more = pos.length - SHOWN_POS;
   return (
     <div className="flex flex-col gap-0.5 whitespace-normal">
-      <span id={id}>{(open || more <= 0 ? pos : pos.slice(0, SHOWN_POS)).join(", ")}</span>
+      {/* A PO never breaks at its hyphen ("PO-" / "2055"): lines break only after a comma. */}
+      <span id={id}>
+        {(open || more <= 0 ? pos : pos.slice(0, SHOWN_POS)).map((po, index) => (
+          <Fragment key={po}>
+            {index ? ", " : null}
+            <span className="whitespace-nowrap">{po}</span>
+          </Fragment>
+        ))}
+      </span>
       {more > 0 ? (
         <button
           type="button"

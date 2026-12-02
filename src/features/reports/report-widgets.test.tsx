@@ -46,6 +46,8 @@ describe("Payments per supplier: Orders cell", () => {
     await user.click(more);
     expect(cell).toHaveTextContent(`${many.join(", ")}See less`);
     expect(within(cell).getByRole("button", { name: "See less" })).toHaveAttribute("aria-expanded", "true");
+    // Each PO is one unbreakable piece, so a narrow column breaks only after a comma, never inside "PO-2048".
+    expect([...cell.querySelectorAll(".whitespace-nowrap")].map((element) => element.textContent)).toEqual(many);
 
     // Keyboard: the same button, Enter.
     within(cell).getByRole("button", { name: "See less" }).focus();
