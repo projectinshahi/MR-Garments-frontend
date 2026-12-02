@@ -26,11 +26,16 @@ export function OrderProductsCell({ order }: { order: ProductsSource }) {
   const products = productsOf(order);
   const more = products.length - SHOWN_PRODUCTS;
   return (
-    // Long names wrap within the column instead of widening the table.
     <div className="flex max-w-[190px] flex-col gap-0.5 leading-[18px]">
       {products.slice(0, SHOWN_PRODUCTS).map((product) => (
-        <span key={`${product.item} ${product.unit}`}>
-          {product.item} <span className="whitespace-nowrap text-muted-foreground">· {formatQty(product.quantity, product.unit)}</span>
+        // The table cell is nowrap, so a long name used to run past the column over the quantity and the next column.
+        // The name now wraps (at most two lines, even inside one long word; the full name in the tooltip) beside its
+        // quantity, which never shrinks or wraps.
+        <span key={`${product.item} ${product.unit}`} className="flex gap-1">
+          <span title={product.item} className="line-clamp-2 min-w-0 whitespace-normal wrap-anywhere">
+            {product.item}
+          </span>
+          <span className="shrink-0 whitespace-nowrap text-muted-foreground tabular-nums">· {formatQty(product.quantity, product.unit)}</span>
         </span>
       ))}
       {more > 0 ? <AllProducts po={order.po} products={products} label={`+${formatNumber(more)} more`} /> : null}
@@ -120,7 +125,7 @@ function AllProducts({ po, products, label }: { po: string; products: OrderProdu
         <ul className="max-h-64 overflow-y-auto py-1">
           {products.map((product) => (
             <li key={`${product.item} ${product.unit}`} className="flex items-baseline justify-between gap-4 px-3 py-1.5 text-sm leading-[18px]">
-              <span className="min-w-0">{product.item}</span>
+              <span className="min-w-0 wrap-anywhere">{product.item}</span>
               <span className="shrink-0 text-muted-foreground tabular-nums">{formatQty(product.quantity, product.unit)}</span>
             </li>
           ))}

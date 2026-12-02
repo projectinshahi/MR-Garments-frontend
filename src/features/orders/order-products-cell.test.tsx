@@ -102,6 +102,23 @@ describe("Orders list products", () => {
     expect(open).not.toHaveBeenCalled();
   });
 
+  it("keeps a long name's quantity whole: the name wraps (at most two lines, full name in its title) and the quantity never shrinks or wraps", async () => {
+    const long = "Premium combed cotton jersey knit fabric with elastane, reactive dyed, 180 GSM, 72 inch width, navy blue";
+    const { user } = row([{ item: long, quantity: 1200, unit: "m" }, ...FOUR]);
+    const name = screen.getByText(long);
+    expect(name).toHaveAttribute("title", long);
+    expect(name).toHaveClass("line-clamp-2", "min-w-0", "whitespace-normal", "wrap-anywhere");
+    const quantity = screen.getByText("· 1,200 m");
+    expect(quantity).toHaveClass("shrink-0", "whitespace-nowrap");
+    // Siblings in one row, so the name can never run over its quantity.
+    expect(quantity.previousElementSibling).toBe(name);
+
+    await user.click(screen.getByRole("button", { name: /^\+3 more/ }));
+    const list = await screen.findByRole("dialog", { name: /^Products of/ });
+    expect(within(list).getByText(long)).toHaveClass("min-w-0", "wrap-anywhere");
+    expect(within(list).getByText("1,200 m")).toHaveClass("shrink-0");
+  });
+
   it("without the order's lines, shows ORD-1's first line", () => {
     row(undefined);
     expect(screen.getByText("Denim jeans")).toBeVisible();
