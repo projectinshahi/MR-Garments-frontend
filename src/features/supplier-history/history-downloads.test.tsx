@@ -116,7 +116,7 @@ describe("Payments tab download", () => {
   const payments = [
     payment({}),
     payment({ id: "p2", reference: "UTR-2", voided: true, voidedAt: "2026-11-12T06:00:00.000Z", voidReason: "Entered twice", ledgerVoid: -1000, settlesNow: [] }),
-    payment({ id: "p3", currency: "USD", amountCny: 50, rateInr: 88, amountInr: 4400, reference: "", source: "advance", kind: "Advance", recordedBy: null, migrated: true, ledgerCredit: 50, settlesNow: [] }),
+    payment({ id: "p3", currency: "USD", amountCny: 50, rateInr: 88, amountInr: 4400, reference: "", source: "advance", kind: "Payment", recordedBy: null, migrated: true, ledgerCredit: 50, settlesNow: [] }),
   ];
   const all: HistoryPaymentsResponse = {
     supplier,
