@@ -1,7 +1,5 @@
 import { randomUUID } from "node:crypto";
 
-import type { Page } from "@playwright/test";
-
 import { expect, test, today } from "./live-api";
 import { downloadReport } from "./report-download";
 
@@ -12,7 +10,6 @@ import { downloadReport } from "./report-download";
 test.describe.configure({ timeout: 180_000 });
 
 const LONG_ITEM = "Premium stretch cotton twill fabric with reinforced double stitching and extra wide selvedge edge";
-const visible = (page: Page) => page.locator("main").filter({ visible: true }).first();
 
 test("Payments per supplier: three POs, then See more shows the rest and See less folds them back", async ({ page, api }) => {
   const supplier = await api.newSupplier("SeeMore");
@@ -54,7 +51,7 @@ test("Orders: a long item name wraps beside its quantity and unit, which stay fu
       await page.goto("/orders");
       const search = page.getByRole("searchbox", { name: "Search PO, item or supplier" }).filter({ visible: true });
       if (await search.count()) await search.first().fill(order.po);
-      const row = visible(page).getByRole("row").filter({ hasText: order.po }).first();
+      const row = page.getByRole("row").filter({ hasText: order.po }).filter({ visible: true }).first();
       await expect(row).toBeVisible();
       const name = row.locator(`span[title="${LONG_ITEM}"]`);
       const quantity = name.locator("xpath=following-sibling::span[1]");
