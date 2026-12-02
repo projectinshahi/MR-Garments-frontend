@@ -234,7 +234,12 @@ export function DataTable<TData, TValue>({
           ) : (
             <TableRow className="hover:bg-transparent">
               <TableCell colSpan={columns.length} className="h-24 text-center text-muted-foreground">
-                {emptyState}
+                {/* On a phone the table scrolls sideways and this cell is as wide as the whole table, so a message
+                    centred in it was cut off ("No ord"): there it keeps to the screen's width, stays at the visible
+                    left edge and wraps. Wider screens show it as before. */}
+                <div data-slot="table-empty" className="whitespace-normal max-md:sticky max-md:left-0 max-md:max-w-[calc(100vw-4rem)]">
+                  {emptyState}
+                </div>
               </TableCell>
             </TableRow>
           )}

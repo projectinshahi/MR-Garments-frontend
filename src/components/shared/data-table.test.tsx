@@ -168,5 +168,8 @@ describe("DataTable", () => {
   it("shows the empty state", () => {
     render(<DataTable columns={columns.map((c) => ({ ...c, footer: undefined }))} data={[]} emptyState="Nothing found" />);
     expect(screen.getByText("Nothing found")).toBeInTheDocument();
+    // On a phone the message keeps to the screen and the visible left edge of the sideways-scrolling table (it was cut
+    // off, centred across the whole table), and wraps; wider screens are unchanged.
+    expect(screen.getByText("Nothing found")).toHaveClass("max-md:sticky", "max-md:left-0", "max-md:max-w-[calc(100vw-4rem)]", "whitespace-normal");
   });
 });
