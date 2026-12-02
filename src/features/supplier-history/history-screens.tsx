@@ -11,7 +11,7 @@ import type { SupplierHistoryOverview } from "@/lib/api/supplier-history-types";
 import { formatDate, formatINR, formatMoney, formatMoneyList, formatNumber } from "@/lib/formatters";
 import type { Currency } from "@/types/domain";
 
-import { HistoryDownload } from "./history-download";
+import { HistoryDownload, HistoryOrdersDownload, HistoryPaymentsDownload } from "./history-download";
 import { HistoryFilters } from "./history-filters";
 import { DERIVED_NOTE, HISTORY_NOTE, historyFilterLabel, historyQuery, STATUS_OPTIONS, TYPE_OPTIONS } from "./history-logic";
 import { ArchiveAdvancesTable, HistoryEventsList, HistoryLandedCostList, HistoryOrdersList, HistoryPaymentsList, HistoryReceiptsList } from "./history-tables";
@@ -23,6 +23,12 @@ import { LiveBalances, supplierHref } from "./supplier-frame";
 
 type PageOf<F extends (...args: never[]) => Promise<unknown>> = Awaited<ReturnType<F>>;
 const each = (totals: { currency: Currency; amount: number }[]) => (totals.length ? formatMoneyList(totals) : "–");
+/** A tab's API call with its filters but not its page, for its download (which adds all=1: every matching row). */
+function downloadPath(id: string, segment: string, search: string, list: Parameters<typeof historyQuery>[1]) {
+  const params = new URLSearchParams(search);
+  params.delete("page");
+  return `/suppliers/${encodeURIComponent(id)}/history${segment}${historyQuery(params, list)}`;
+}
 
 /** The Overview's history card: live balances apart from the historical totals per currency. */
 export function HistoryTotals({ overview }: { overview: SupplierHistoryOverview }) {
@@ -73,7 +79,10 @@ export function HistoryOrdersScreen({ id, page, linkPos }: { id: string; page: P
   return (
     <DetailUrlProvider base={supplierHref(id, "/orders")} search={search}>
       <PageContainer>
-        <HistoryFilters searchLabel="PO" placeholder="Any part of it" selects={[{ param: "status", label: "Order status", options: ORDER_STATUS_OPTIONS }]} />
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <HistoryFilters searchLabel="PO" placeholder="Any part of it" selects={[{ param: "status", label: "Order status", options: ORDER_STATUS_OPTIONS }]} />
+          <HistoryOrdersDownload apiPath={downloadPath(id, "/orders", search, { statuses: ["pending", "active", "closed"] })} today={today} />
+        </div>
         <KpiRow gap="sm">
           <KpiCard size="xs" label="Orders" value={formatNumber(data.orders.total)} sub="matching the filters" />
           <KpiCard size="xs" label="Order value (received)" value={each(data.byCurrency.map((t) => ({ currency: t.currency, amount: t.orderValueCny })))} sub={`PO value ${each(data.byCurrency.map((t) => ({ currency: t.currency, amount: t.poValueCny })))}`} />
@@ -90,15 +99,18 @@ export function HistoryOrdersScreen({ id, page, linkPos }: { id: string; page: P
 }
 
 export function HistoryPaymentsScreen({ id, page, linkPos }: { id: string; page: PageOf<typeof getHistoryPayments>; linkPos: boolean }) {
-  const { data, search } = page;
+  const { data, search, today } = page;
   return (
     <DetailUrlProvider base={supplierHref(id, "/payments")} search={search}>
       <PageContainer>
-        <HistoryFilters
-          searchLabel="Reference"
-          placeholder="Reference, PO or mode"
-          selects={[{ param: "status", label: "Payment status", options: [{ value: "all", label: "All payments" }, { value: "active", label: "Active" }, { value: "voided", label: "Voided" }] }]}
-        />
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <HistoryFilters
+            searchLabel="Reference"
+            placeholder="Reference, PO or mode"
+            selects={[{ param: "status", label: "Payment status", options: [{ value: "all", label: "All payments" }, { value: "active", label: "Active" }, { value: "voided", label: "Voided" }] }]}
+          />
+          <HistoryPaymentsDownload apiPath={downloadPath(id, "/payments", search, { statuses: ["active", "voided"] })} today={today} />
+        </div>
         <KpiRow gap="sm">
           <KpiCard size="xs" label="Payments recorded" value={each(data.totals.map((t) => ({ currency: t.currency, amount: t.active })))} sub="less their voids; matching the filters" />
           <KpiCard size="xs" label="Active payments" value={formatNumber(data.totals.reduce((n, t) => n + t.count, 0))} sub="in no held account" />
